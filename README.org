@@ -227,7 +227,7 @@ gptel supports a number of LLM providers:
 | Cerebras             | [[https://cloud.cerebras.ai/][API key]]                    |
 | Novita AI            | [[https://novita.ai/model-api/product/llm-api?utm_source=github_gptel&utm_medium=github_readme&utm_campaign=link][Token]]                      |
 | xAI                  | [[https://console.x.ai?utm_source=github_gptel&utm_medium=github_readme&utm_campaign=link][API key]]                    |
-| Hubris               | [[https://hubris.pw/keys][API key]]                    |
+| Hubris               | [[https://hubris.pro/keys][API key]]                    |
 | GitHub CopilotChat   | GitHub account             |
 | Bedrock              | AWS credentials            |
 | Moonshot (Kimi)      | API key ([[https://platform.moonshot.cn/console][CN]] or [[https://platform.moonshot.ai/console][Global]])     |
@@ -1059,11 +1059,11 @@ Register a backend with
 ;; Hubris offers an OpenAI compatible API to models from OpenAI, Anthropic,
 ;; Google, DeepSeek, Qwen and others, billed in rubles
 (gptel-make-openai "Hubris"           ;Any name you want
-  :host "api.hubris.pw"
+  :host "api.hubris.pro"
   :endpoint "/v1/chat/completions"
   :key "your-api-key"                 ;can be a function that returns the key
   :stream t
-  :models '(;; has many more, check https://hubris.pw/models
+  :models '(;; has many more, check https://hubris.pro/models
             anthropic/claude-sonnet-5
             anthropic/claude-haiku-4.5
             openai/gpt-5.6-luna
@@ -1083,7 +1083,7 @@ The above code makes the backend available to select.  If you want it to be the 
  gptel-model   'anthropic/claude-sonnet-5
  gptel-backend
  (gptel-make-openai "Hubris"
-   :host "api.hubris.pw"
+   :host "api.hubris.pro"
    :endpoint "/v1/chat/completions"
    :key "your-api-key"
    :stream t
