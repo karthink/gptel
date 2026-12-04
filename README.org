@@ -85,6 +85,7 @@ gptel uses Curl if available, but falls back to the built-in url-retrieve to wor
       - [[#groq][Groq]]
       - [[#mistral-le-chat][Mistral Le Chat]]
       - [[#openrouter][OpenRouter]]
+      - [[#morse][Morse]]
       - [[#privategpt][PrivateGPT]]
       - [[#deepseek][DeepSeek]]
       - [[#sambanova-deepseek][Sambanova (Deepseek)]]
@@ -217,6 +218,7 @@ gptel supports a number of LLM providers:
 | Mistral Le Chat      | [[https://console.mistral.ai/api-keys][API key]]                    |
 | Perplexity           | [[https://docs.perplexity.ai/docs/getting-started][API key]]                    |
 | OpenRouter           | [[https://openrouter.ai/keys][API key]]                    |
+| Morse                | [[https://console.trymorse.ai][API key]]                    |
 | AI/ML API            | [[https://aimlapi.com/app/?utm_source=gptel&utm_medium=github&utm_campaign=integration][API key]]                    |
 | together.ai          | [[https://api.together.xyz/settings/api-keys][API key]]                    |
 | Anyscale             | [[https://docs.endpoints.anyscale.com/][API key]]                    |
@@ -868,6 +870,26 @@ The above code makes the backend available to select.  If you want it to be the 
                   google/gemini-pro)))
 
 #+end_src
+
+#+html: </details>
+#+html: <details><summary>
+**** Morse
+#+html: </summary>
+
+Set =MORSE_API_KEY= in Emacs's environment, then evaluate the following to register the backend.
+
+#+begin_src emacs-lisp
+(require 'gptel-openai)
+(gptel-make-openai "Morse"
+  :host "inference.trymorse.ai"
+  :stream t
+  :key (lambda () (or (getenv "MORSE_API_KEY")
+                      (user-error "Set MORSE_API_KEY in Emacs's environment")))
+  :models '(z-ai/glm-5.3-flash-uncensored))
+#+end_src
+
+Pick the backend from the [[#usage][gptel menu]].  For other models, use the
+full IDs from [[https://inference.trymorse.ai/v1/models][Morse's model list]], including the part before the slash.
 
 #+html: </details>
 #+html: <details><summary>
