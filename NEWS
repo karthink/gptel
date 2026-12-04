@@ -15,6 +15,9 @@
 
 ** New models and backends
 
+- New backend ~gptel-systemone~ for decision models using the "System
+  One" API.  (Multiple providers, see "new features" below.)
+
 - GitHub Copilot backend: Add support for =gemini-4-argon=.
 
 - Gemini backend: Add support for =gemini-4-argon= and
@@ -27,11 +30,12 @@
 - OpenAI backend: Add support for =gpt-6-astra=, =gpt-6.1-sol=,
   =gpt-6-sol= =gpt-6.1-terra= and =gpt-6-luna=.
 
-- Bedrock backend: Add support for =claude-opus-5-5=,
-  =claude-sonnet-5-5= and =claude-haiku-5-5=.
+- Bedrock backend: Add support for =claude-fable-5-2=,
+  =claude-fable-5-1=, =claude-opus-5-5=, =claude-sonnet-5-5= and
+  =claude-haiku-5-5=.
 
-- GitHub Copilot backend: Add support for =claude-sonnet-5.5= and
-  =claude-opus-5.5=.
+- GitHub Copilot backend: Add support for =claude-sonnet-5.5=,
+  =claude-opus-5.5= and =claude-haiku-5.5=.
 
 - Deepseek backend: Add support for =deepseek-flash=, and deprecate
   =deepseek-v4-flash= and =deepseek-v4-flash-vision-exp=.
@@ -40,6 +44,15 @@
   =grok-4.20-non-reasoning= and =grok-4.20-multi-agent=.
 
 ** New features and UI changes
+
+- gptel now supports the "System One" API used by decision models such
+  as Typesafe (Jev), Cloudflare (Clef) or Ollaya (various).  Decision
+  models respond with probabilities or choices and produce no output
+  tokens and are general-purpose classifiers.  Support is at the level
+  of ~gptel-request~ only since they are not suitable for chat, but they
+  are more predictable to use in scripting.
+
+  Create a new System One backend with ~gptel-make-systemone~.
 
 - The OpenAI backend now supports sending PDFs, common Microsoft Office,
   Apple and Open Office file formats.  As before, such files can be

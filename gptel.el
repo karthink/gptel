@@ -534,18 +534,18 @@ Otherwise move ARG times, defaulting to 1."
     (forward-line 0)
     (let (start end (parity 0))
       (cond            ;Find start and end of block, with possible nested blocks
-       ((looking-at-p "^``` *\n")       ;end of block, find corresponding start
+       ((looking-at "^\\(`\\{3,\\}\\)[ \t]*$")       ;end of block, find corresponding start
         (setq parity -1 end (line-end-position))
         (while (and (not (= parity 0)) (not (bobp)) (forward-line -1))
-          (cond ((looking-at-p "^``` *\n") (cl-decf parity))
-                ((looking-at-p "^``` ?[a-z]") (cl-incf parity))))
+          (cond ((looking-at-p (concat "^" (match-string 1) " *$")) (cl-decf parity))
+                ((looking-at-p (concat "^" (match-string 1) " ?[a-z]")) (cl-incf parity))))
         (when (= parity 0) (setq start (point))))
 
-       ((looking-at-p "^``` ?[a-z]") ;beginning of block, find corresponding end
+       ((looking-at "^\\(`\\{3,\\}\\) ?[a-z]") ;beginning of block, find corresponding end
         (setq parity 1 start (point))
         (while (and (not (= parity 0)) (not (eobp)) (forward-line 1))
-          (cond ((looking-at-p "^``` *\n") (cl-decf parity))
-                ((looking-at-p "^``` ?[a-z]") (cl-incf parity))))
+          (cond ((looking-at-p (concat "^" (match-string 1) " *$")) (cl-decf parity))
+                ((looking-at-p (concat "^" (match-string 1) " ?[a-z]")) (cl-incf parity))))
         (when (= parity 0) (setq end (line-end-position)))))
       (when (and start end)
         (goto-char start)
@@ -2356,18 +2356,19 @@ for tool call results.  INFO contains the state of the request."
                     "\n#+end_tool\n")
                  ;; TODO(tool) else branch is handling all front-ends as markdown.
                  ;; At least escape markdown.
-                 (concat
-                  separator
-                  ;; TODO(tool) remove properties and strip instead of ignoring
-                  (propertize (format "``` tool %s" truncated-call)
-                              'gptel 'ignore 'keymap gptel--markdown-block-map)
-                  (propertize
-                   ;; TODO(tool) escape markdown in result
-                   (concat "\n" call "\n\n" result-final)
-                   'gptel `(tool . ,id))
-                  ;; TODO(tool) remove properties and strip instead of ignoring
-                  (propertize "\n```\n" 'gptel 'ignore
-                              'keymap gptel--markdown-block-map))))
+                 (let ((quotes (if (string-search "```" result-final) "`````" "```")))
+                   (concat
+                    separator
+                    ;; TODO(tool) remove properties and strip instead of ignoring
+                    (propertize (concat quotes (format " tool %s" truncated-call))
+                                'gptel 'ignore 'keymap gptel--markdown-block-map)
+                    (propertize
+                     ;; TODO(tool) escape markdown in result
+                     (concat "\n" call "\n\n" result-final)
+                     'gptel `(tool . ,id))
+                    ;; TODO(tool) remove properties and strip instead of ignoring
+                    (propertize (concat "\n" quotes "\n") 'gptel 'ignore
+                                'keymap gptel--markdown-block-map)))))
              info
              'raw)
          ;; tool-result insertion has updated the tracking marker
