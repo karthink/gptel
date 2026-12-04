@@ -1247,7 +1247,7 @@ Now the chat should be able to automatically use search. Try "what's new today" 
 **** TopxAI
 #+html: </summary>
 
-TopxAI offers an OpenAI-compatible chat endpoint for Claude, GPT, Grok, GLM, Kimi and DeepSeek models with one key.  Register an OpenAI-style backend with
+TopxAI offers the TopxAI models through an OpenAI-compatible chat endpoint and an Anthropic Messages endpoint with one key.  Register an OpenAI-style backend with
 
 #+begin_src emacs-lisp
 ;; TopxAI: one key, OpenAI-compatible endpoint
@@ -1256,26 +1256,20 @@ TopxAI offers an OpenAI-compatible chat endpoint for Claude, GPT, Grok, GLM, Kim
   :endpoint "/v1/chat/completions"
   :stream t
   :key "your-api-key"                   ;can be a function that returns the key
-  :models '(claude-sonnet-5-5
-            claude-opus-5-5
-            gpt-6.2-sol
-            gpt-6.2-astra
-            grok-4.7
-            kimi-k3.1-pro-Abliterated
-            deepseek-flash-Abliterated))
+  :models '(topx-arc topx-orb topx-pip))
 #+end_src
 
-The Claude models are also served on an Anthropic Messages endpoint, so you can register them as an Anthropic backend instead:
+The same models prefer the Anthropic Messages endpoint, so you can register them as an Anthropic backend instead:
 
 #+begin_src emacs-lisp
-(gptel-make-anthropic "TopxAI Claude"
+(gptel-make-anthropic "TopxAI Messages"
   :host "api.topxai.xyz"
   :stream t
   :key "your-api-key"
-  :models '(claude-sonnet-5-5 claude-opus-5-5 claude-fable-5-2))
+  :models '(topx-arc topx-orb topx-pip))
 #+end_src
 
-See [[https://api.topxai.xyz/pricing][TopxAI's price list]] for the current models and [[https://api.topxai.xyz/docs/api-reference][its API reference]] for the endpoints.  Jev uses a separate System One API and is not supported by these configurations.
+See [[https://api.topxai.xyz/pricing][TopxAI's price list]] for the current models and [[https://api.topxai.xyz/docs/api-reference][its API reference]] for the endpoints.  topx-decision uses a separate API and is not supported by gptel.
 
 #+html: </details>
 ** Usage
