@@ -738,7 +738,7 @@ elements."
          (cond
           ((save-match-data
              (and (or (= (point) 2)
-                      (looking-back "\\(?:[[:space:]]\\|\s\\)\\(?:_\\|\\*\\)"
+                      (looking-back "\\(?:[[:space:]([{\"']\\|\s\\)\\(?:_\\|\\*\\)"
                                     (max (- (point) 2) (point-min))))
                   (not (looking-at "[[:space:]]\\|\s"))))
            ;; Possible beginning of emphasis
@@ -884,7 +884,12 @@ cleaning up after."
                               (looking-at ; word followed by underscore/asterisk
                                "[^[:space:]\n]\\(?:_\\|\\*\\)\\(?:[[:space:][:punct:]]\\|$\\)")
                               (looking-at ; underscore/asterisk followed by word
-                               "\\(?:[[:space:]]\\)\\(?:_\\|\\*\\)\\([^[:space:]]\\|$\\)"))
+                               "\\(?:[[:space:]]\\)\\(?:_\\|\\*\\)\\([^[:space:]]\\|$\\)")
+                              (and ; the same after an opening bracket or quote
+                               (looking-at "[([{\"']\\(?:_\\|\\*\\)[^[:space:]]")
+                               ;; but not in "f(*args)"
+                               (not (looking-back "[[:alnum:]_]"
+                                                  (max (1- (point)) (point-min))))))
                           (not (looking-at "[[:punct:]]\\(?:_\\|\\*\\)[[:punct:]]")))
                          ;; Emphasis, replace with slashes
                          (forward-char (if (bobp) 1 2)) (delete-char -1) (insert "/"))
