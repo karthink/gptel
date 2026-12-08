@@ -249,6 +249,7 @@ charset=utf-8\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s"
                    :host "localhost"
                    :service gptel--openai-oauth-redirect-port
                    :filter #'filter
+                   :coding 'no-conversion
                    :noquery t))
             (message "OpenAI OAuth authorization URL: %s" authorization-url)
             (ignore-errors (gui-set-selection 'CLIPBOARD authorization-url))
@@ -409,22 +410,8 @@ before constructing the headers."
           (host "chatgpt.com")
           (protocol "https")
           (endpoint "/backend-api/codex/responses")
-          (models
-           '( gpt-5.2
-              (gpt-5.3-codex
-               :description "Agentic coding model"
-               :capabilities (media tool-use json url responses-api)
-               :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp")
-               :context-window 400
-               :input-cost 1.75
-               :output-cost 14
-               :cutoff-date "2025-08")
-              (gpt-5.3-codex-spark
-               :description "Low-latency version of GPT-5.3-Codex, text only"
-               :capabilities (tool-use json responses-api)
-               :context-window 128)
-              gpt-5.4-mini gpt-5.4 gpt-5.5 gpt-5.6-sol gpt-5.6-terra
-              gpt-5.6-luna gpt-6-astra)))
+          (models '( gpt-5.5 gpt-5.6-sol gpt-5.6-terra gpt-5.6-luna gpt-6-astra
+                     gpt-6-sol gpt-6-luna gpt-6.1-sol gpt-6.1-terra)))
   "Register a ChatGPT Plus/Pro OAuth backend for gptel with NAME.
 
 This backend uses ChatGPT OAuth tokens (not OpenAI API keys) and
