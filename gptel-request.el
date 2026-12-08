@@ -1366,11 +1366,13 @@ Return nil if no error occurred."
 ;;;; Reasoning effort
 (defun gptel--reasoning-closest (token-budget effort-alist &optional max-effort)
   (when max-effort
-    (setq effort-alist (map-values-apply (lambda (effort)
-                                           (if (floatp effort)
-                                               (* effort max-effort)
-                                             effort)))))
-  (caar (sort gptel-reasoning-effort-alist
+    (setq effort-alist (map-apply (lambda (effort-key effort)
+                                    (cons effort-key
+                                          (if (floatp effort)
+                                              (* effort max-effort)
+                                            effort)))
+                                  effort-alist)))
+  (caar (sort effort-alist
               :key (lambda (cell)
                      (abs (- (cdr cell) token-budget))))))
 
