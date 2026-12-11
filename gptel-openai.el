@@ -422,6 +422,15 @@ Include up to MAX-ENTRIES queries/responses."
     prompts))
 
 ;; TODO This could be a generic function
+(defconst gptel--openai-audio-formats
+  '(("audio/wav" . "wav") ("audio/x-wav" . "wav") ("audio/wave" . "wav")
+    ("audio/vnd.wave" . "wav") ("audio/mpeg" . "mp3") ("audio/mp3" . "mp3"))
+  "Alist of audio MIME types accepted by the Completions API.
+
+Each MIME type maps to the \"format\" of an \"input_audio\" content
+part.  The API accepts WAV and MP3 audio, and `mailcap' reports WAV
+files under several MIME types.")
+
 (defun gptel--openai-parse-multipart (parts)
   "Convert a multipart prompt PARTS to the OpenAI API format.
 
@@ -432,10 +441,11 @@ The input is an alist of the form
 
 The output is a vector of entries in a backend-appropriate format.
 
-The Completions API only accepts images and PDF files as
-multimodal input: parts with any other MIME type abort the
-request with an error.  Similarly, only image URLs are sent;
-URLs for other file types are not supported by the API."
+The Completions API only accepts images, PDF files and WAV or MP3
+audio (see `gptel--openai-audio-formats') as multimodal input:
+parts with any other MIME type abort the request with an error.
+Similarly, only image URLs are sent; URLs for other file types
+are not supported by the API."
   (cl-loop
    for part in parts
    for n upfrom 1
@@ -458,8 +468,12 @@ URLs for other file types are not supported by the API."
                :file (:filename ,(file-name-nondirectory media)
                       :file_data ,(concat "data:application/pdf;base64,"
                                           (gptel--base64-encode media))))))
+      ((when-let* ((format (cdr (assoc mime gptel--openai-audio-formats))))
+         (list `(:type "input_audio"
+                 :input_audio (:data ,(gptel--base64-encode media)
+                               :format ,format)))))
       (t                              ;The Completions API only accepts
-       (user-error                    ;images and PDF files as file input
+       (user-error                    ;images, PDF and audio files as input
         "Request aborted: Backend %s does not support files of MIME type \"%s\" (%s)"
         (gptel-backend-name gptel-backend) mime media))))
    into parts-array
