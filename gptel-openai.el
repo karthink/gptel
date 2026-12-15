@@ -422,15 +422,6 @@ Include up to MAX-ENTRIES queries/responses."
     prompts))
 
 ;; TODO This could be a generic function
-(defconst gptel--openai-audio-formats
-  '(("audio/wav" . "wav") ("audio/x-wav" . "wav") ("audio/wave" . "wav")
-    ("audio/vnd.wave" . "wav") ("audio/mpeg" . "mp3") ("audio/mp3" . "mp3"))
-  "Alist of audio MIME types accepted by the Completions API.
-
-Each MIME type maps to the \"format\" of an \"input_audio\" content
-part.  The API accepts WAV and MP3 audio, and `mailcap' reports WAV
-files under several MIME types.")
-
 (defun gptel--openai-parse-multipart (parts)
   "Convert a multipart prompt PARTS to the OpenAI API format.
 
@@ -441,11 +432,8 @@ The input is an alist of the form
 
 The output is a vector of entries in a backend-appropriate format.
 
-The Completions API only accepts images, PDF files and WAV or MP3
-audio (see `gptel--openai-audio-formats') as multimodal input:
-parts with any other MIME type abort the request with an error.
-Similarly, only image URLs are sent; URLs for other file types
-are not supported by the API."
+Send local images, audio and PDF files.  Only images can be
+sent as URLs."
   (cl-loop
    for part in parts
    for n upfrom 1
@@ -468,12 +456,14 @@ are not supported by the API."
                :file (:filename ,(file-name-nondirectory media)
                       :file_data ,(concat "data:application/pdf;base64,"
                                           (gptel--base64-encode media))))))
-      ((when-let* ((format (cdr (assoc mime gptel--openai-audio-formats))))
+      ((string-prefix-p "audio/" mime)
+       (let ((format (or (file-name-extension media)
+                         (user-error "Missing audio file extension: %s" media))))
          (list `(:type "input_audio"
                  :input_audio (:data ,(gptel--base64-encode media)
-                               :format ,format)))))
-      (t                              ;The Completions API only accepts
-       (user-error                    ;images, PDF and audio files as input
+                               :format ,(downcase format))))))
+      (t
+       (user-error
         "Request aborted: Backend %s does not support files of MIME type \"%s\" (%s)"
         (gptel-backend-name gptel-backend) mime media))))
    into parts-array
@@ -532,8 +522,8 @@ Media files, if present, are placed in `gptel-context'."
     "application/vnd.apple.keynote"
     "application/vnd.google-apps.presentation")
   "MIME types accepted by OpenAI models as multimodal input.
-NOTE: While the OpenAI Responses API supports all of these, the
-Completions API supports only images and PDF.")
+Of these, Chat Completions supports only images and PDF files.
+Specify audio MIME types separately for models that accept recordings.")
 
 (defconst gptel--openai-models
   (gptel--process-models

@@ -59,12 +59,9 @@
   included as Org/Markdown file or web links in gptel buffers or via
   ~gptel-add~.
 
-- The OpenAI backend now supports sending WAV and MP3 audio files, as
-  =input_audio= content.  This is the Completions API's audio format,
-  also used by OpenAI-compatible APIs like OpenRouter and llama.cpp.
-  Audio files can be included as Org/Markdown file links in gptel
-  buffers or via ~gptel-add~, for models whose =:mime-types= include
-  them.
+- The OpenAI Chat Completions and Responses backends now accept local
+  audio files for models that list them in =:mime-types=.  Attach a
+  recording with ~gptel-add~ or link to it in Org or Markdown.
 
 - The Anthropic backend now supports sending PDFs.  As before, such
   files can be included as Org/Markdown file links in gptel buffers or
