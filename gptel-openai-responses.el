@@ -488,13 +488,17 @@ format."
    and if text
    collect `(:type "input_text" :text ,text) into parts-array end
    else if media collect
-   (if-let* ((mime (plist-get part :mime))
-             (filedata (concat "data:" mime ";base64,"
-                               (gptel--base64-encode media)))
-             ((string-prefix-p "image/" mime)))
-       `( :type "input_image" :image_url ,filedata)
-     `( :type "input_file" :filename ,(file-name-nondirectory media)
-        :file_data ,filedata))
+   (let* ((mime (plist-get part :mime))
+          (data (gptel--base64-encode media)))
+     (cond
+      ((string-prefix-p "image/" mime)
+       `( :type "input_image" :image_url ,(concat "data:" mime ";base64," data)))
+      ((string-prefix-p "audio/" mime)
+       `( :type "input_audio"
+          :audio_url ,(concat "data:" (gptel--openai-audio-mime mime)
+                              ";base64," data)))
+      (t `( :type "input_file" :filename ,(file-name-nondirectory media)
+            :file_data ,(concat "data:" mime ";base64," data)))))
    into parts-array
    else if (plist-get part :textfile) collect
    `(:type "input_text"
@@ -504,10 +508,13 @@ format."
    into parts-array end and
    if (plist-get part :url)
    collect
-   (if-let* ((mime (plist-get part :mime))
-             ((string-prefix-p "image/" mime)))
-       `(:type "input_image" :image_url ,(plist-get part :url))
-     `(:type "input_file" :file_url ,(plist-get part :url)))
+   (let ((mime (or (plist-get part :mime) ""))
+         (url (plist-get part :url)))
+     (cond
+      ((string-prefix-p "image/" mime) `(:type "input_image" :image_url ,url))
+      ((string-prefix-p "audio/" mime)
+       (user-error "Attach the audio file locally instead of linking to %s" url))
+      (t `(:type "input_file" :file_url ,url))))
    into parts-array
    finally return (vconcat parts-array)))
 
