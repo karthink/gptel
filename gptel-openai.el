@@ -422,6 +422,16 @@ Include up to MAX-ENTRIES queries/responses."
     prompts))
 
 ;; TODO This could be a generic function
+(defun gptel--openai-audio-mime (mime)
+  "Return the audio MIME type the OpenAI APIs use for MIME.
+`mailcap' reports some audio files under other names, such as
+\"audio/x-wav\" for WAV files."
+  (pcase mime
+    ((or "audio/x-wav" "audio/wave" "audio/vnd.wave") "audio/wav")
+    ("audio/mp3" "audio/mpeg")
+    ((or "audio/m4a" "audio/x-m4a") "audio/mp4")
+    (_ mime)))
+
 (defun gptel--openai-parse-multipart (parts)
   "Convert a multipart prompt PARTS to the OpenAI API format.
 
@@ -457,11 +467,12 @@ sent as URLs."
                       :file_data ,(concat "data:application/pdf;base64,"
                                           (gptel--base64-encode media))))))
       ((string-prefix-p "audio/" mime)
-       (let ((format (or (file-name-extension media)
-                         (user-error "Missing audio file extension: %s" media))))
-         (list `(:type "input_audio"
-                 :input_audio (:data ,(gptel--base64-encode media)
-                               :format ,(downcase format))))))
+       (list `(:type "input_audio"
+               :input_audio (:data ,(gptel--base64-encode media)
+                             :format ,(pcase (gptel--openai-audio-mime mime)
+                                        ("audio/mpeg" "mp3")
+                                        ("audio/mp4" "m4a")
+                                        (type (cadr (split-string type "/"))))))))
       (t
        (user-error
         "Request aborted: Backend %s does not support files of MIME type \"%s\" (%s)"
@@ -523,7 +534,12 @@ Media files, if present, are placed in `gptel-context'."
     "application/vnd.google-apps.presentation")
   "MIME types accepted by OpenAI models as multimodal input.
 Of these, Chat Completions supports only images and PDF files.
-Specify audio MIME types separately for models that accept recordings.")
+Models that accept audio add `gptel--openai-audio-mime-types'.")
+
+(defconst gptel--openai-audio-mime-types
+  '("audio/wav" "audio/x-wav" "audio/mpeg" "audio/mp4" "audio/ogg")
+  "Audio MIME types accepted by OpenAI models with audio input.
+OpenAI documents audio input for the Responses API only.")
 
 (defconst gptel--openai-models
   (gptel--process-models
@@ -559,6 +575,15 @@ Specify audio MIME types separately for models that accept recordings.")
       :input-cost 30
       :output-cost 180
       :cutoff-date "2025-08")
+     (gpt-6.3-astra
+      :description "Flagship reasoning model for complex coding, design and research"
+      :capabilities (media tool-use json url responses-api)
+      :mime-types ,(append gptel--openai-media-mime-types
+                           gptel--openai-audio-mime-types)
+      :context-window 1050
+      :input-cost 8
+      :output-cost 40
+      :cutoff-date "2026-05")
      (gpt-6.1-sol
       :description "Faster, more cost-efficient version of GPT-6"
       :capabilities (media tool-use json url responses-api)

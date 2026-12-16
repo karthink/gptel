@@ -488,22 +488,17 @@ format."
    and if text
    collect `(:type "input_text" :text ,text) into parts-array end
    else if media collect
-   (let* ((mime (pcase (plist-get part :mime)
-                  ((or "audio/x-wav" "audio/wave" "audio/vnd.wave") "audio/wav")
-                  ("audio/mp3" "audio/mpeg")
-                  ((or "audio/m4a" "audio/x-m4a") "audio/mp4")
-                  ("audio/pcm" (user-error "Raw PCM requires a sample rate"))
-                  (type (or type ""))))
-          (filedata (concat "data:" mime ";base64,"
-                            (gptel--base64-encode media))))
+   (let* ((mime (plist-get part :mime))
+          (data (gptel--base64-encode media)))
      (cond
       ((string-prefix-p "image/" mime)
-       `(:type "input_image" :image_url ,filedata))
+       `( :type "input_image" :image_url ,(concat "data:" mime ";base64," data)))
       ((string-prefix-p "audio/" mime)
-       `(:type "input_audio" :audio_url ,filedata))
-      (t
-       `(:type "input_file" :filename ,(file-name-nondirectory media)
-         :file_data ,filedata))))
+       `( :type "input_audio"
+          :audio_url ,(concat "data:" (gptel--openai-audio-mime mime)
+                              ";base64," data)))
+      (t `( :type "input_file" :filename ,(file-name-nondirectory media)
+            :file_data ,(concat "data:" mime ";base64," data)))))
    into parts-array
    else if (plist-get part :textfile) collect
    `(:type "input_text"

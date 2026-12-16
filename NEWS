@@ -27,6 +27,9 @@
   =claude-fable-5-1=, =claude-opus-5-5=, =claude-sonnet-5-5= and
   =claude-haiku-5-5=.
 
+- OpenAI backend: Add support for =gpt-6.3-astra=, which accepts audio
+  input.
+
 - OpenAI backend: Add support for =gpt-6-astra=, =gpt-6.1-sol=,
   =gpt-6-sol= =gpt-6.1-terra= and =gpt-6-luna=.
 
@@ -60,8 +63,10 @@
   ~gptel-add~.
 
 - The OpenAI Chat Completions and Responses backends now accept local
-  audio files for models that list them in =:mime-types=.  Attach a
-  recording with ~gptel-add~ or link to it in Org or Markdown.
+  WAV, MP3, M4A and Ogg audio files for models that list them in
+  =:mime-types=, such as =gpt-6.3-astra=.  OpenAI documents audio input
+  for the Responses API only.  Attach a recording with ~gptel-add~ or
+  link to it in Org or Markdown.
 
 - The Anthropic backend now supports sending PDFs.  As before, such
   files can be included as Org/Markdown file links in gptel buffers or
