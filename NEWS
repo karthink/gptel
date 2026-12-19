@@ -8,6 +8,21 @@
   have been removed from the list of default models for
   =gptel-openai-oauth=.  These models are no longer served by OpenAI.
 
+- Models that are no longer served have been removed from the default
+  model lists of the OpenAI and Anthropic backends: the OpenAI
+  o-series (=o1=, =o1-mini=, =o3=, =o3-mini=, =o3-pro=, =o4-mini=),
+  =gpt-5=, =gpt-5-mini=, =gpt-5-nano=, =gpt-5.3-chat-latest=,
+  =gpt-4.1-nano=, =gpt-4-turbo= and =gpt-4=; and Anthropic's
+  =claude-sonnet-4-5-20250929=, =claude-sonnet-4-20250514=,
+  =claude-opus-4-1-20250805=, =claude-opus-4-20250514=.
+
+- Models that route to replacements have been marked as deprecated:
+  - Gemini: =gemini-4-argon=, =gemini-3.7-flash=, =gemini-3.5-flash= and
+    the Gemini 2.5 models
+  - OpenAI: =gpt-5.4-nano=, =gpt-5.1=, =gpt-4.1=,
+    =gpt-4.1-mini=, =gpt-4o= and =gpt-4o-mini=
+  - Anthropic: =claude-opus-4-5-20251101=
+
 - The behavior of the MCP integration function ~gptel-mcp-connect~ has
   changed.  It now calls its (optional) callback with the list of gptel
   tools to be added.  Additionally, it can now connect to MCP servers
@@ -20,15 +35,16 @@
 
 - GitHub Copilot backend: Add support for =gemini-4-argon=.
 
-- Gemini backend: Add support for =gemini-4-argon= and
-  =gemini-4-hydrogen=.
+- Gemini backend: Add support for =gemini-4-argon=, =gemini-4-hydrogen=,
+  =gemini-4-carbon=, =gemini-4-neon= and =gemini-helium=.
 
 - Anthropic backend: Add support for =claude-fable-5-2=,
   =claude-fable-5-1=, =claude-opus-5-5=, =claude-sonnet-5-5= and
   =claude-haiku-5-5=.
 
-- OpenAI backend: Add support for =gpt-6-astra=, =gpt-6.1-sol=,
-  =gpt-6-sol= =gpt-6.1-terra= and =gpt-6-luna=.
+- OpenAI backend: Add support for =gpt-6.3-astra=, =gpt-6.2-astra=,
+  =gpt-6.2-sol=, =gpt-6.1-sol=, =gpt-6.1-terra=, =gpt-6-astra=,
+  =gpt-6-sol= and =gpt-6-luna=.
 
 - Bedrock backend: Add support for =claude-fable-5-2=,
   =claude-fable-5-1=, =claude-opus-5-5=, =claude-sonnet-5-5= and

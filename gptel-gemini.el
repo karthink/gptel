@@ -491,12 +491,36 @@ fetched server-side from https URLs for models with the `url' capability.")
       :output-cost 0.40
       :cutoff-date "2025-01")
      (gemini-4-argon
-      :description "Most intelligent Gemini model with SOTA reasoning and multimodal understanding"
+      :description "DEPRECATED: Please use gemini-4-carbon instead"
       :capabilities (tool-use json media url)
       :mime-types ,gptel--gemini-media-mime-types
       :context-window 1048              ; 65536 output token limit
-      :input-cost 2.0                   ; 4.0 from 2026-12-01
-      :output-cost 10.00                ; 20.0 from 2026-12-01
+      :input-cost 4.00                  ; routed to gemini-4-carbon
+      :output-cost 20.00                ; routed to gemini-4-carbon
+      :cutoff-date "2026-03")
+     (gemini-4-carbon
+      :description "Most intelligent Gemini model, for the hardest long-horizon projects"
+      :capabilities (tool-use json media url)
+      :mime-types ,gptel--gemini-media-mime-types
+      :context-window 1048              ; 65536 output token limit, up to 1M with long decode
+      :input-cost 4.00
+      :output-cost 20.00
+      :cutoff-date "2026-03")
+     (gemini-4-neon
+      :description "Frontier Gemini model at around three times the speed of gemini-4-carbon"
+      :capabilities (tool-use json media url)
+      :mime-types ,gptel--gemini-media-mime-types
+      :context-window 1048              ; 65536 output token limit, up to 1M with long decode
+      :input-cost 3.00
+      :output-cost 15.00
+      :cutoff-date "2026-03")
+     (gemini-helium
+      :description "Fast, efficient Gemini model for everyday tasks, high-volume and parallel subagent workflows"
+      :capabilities (tool-use json media url)
+      :mime-types ,gptel--gemini-media-mime-types
+      :context-window 1048 ; 65536 output token limit, up to 1M with long decode
+      :input-cost 1.50
+      :output-cost 7.50
       :cutoff-date "2026-03")
      (gemini-4-hydrogen
       :description "Fast, efficient Gemini 4 model for everyday coding and agentic workflows"
@@ -515,7 +539,7 @@ fetched server-side from https URLs for models with the `url' capability.")
       :output-cost 3.75                 ; 7.50 from 2027-01-01
       :cutoff-date "2026-09")
      (gemini-3.7-flash
-      :description "Next generation reasoning model with customizable thinking configurations"
+      :description "DEPRECATED: Please use gemini-3.8-flash instead"
       :capabilities (tool-use json media url)
       :mime-types ,gptel--gemini-media-mime-types
       :context-window 1048              ; 65536 output token limit
@@ -531,7 +555,7 @@ fetched server-side from https URLs for models with the `url' capability.")
       :output-cost 3.75                 ; 7.50 from 2027-01-01
       :cutoff-date "2026-03")
      (gemini-3.5-flash
-      :description "Most intelligent Gemini model for sustained frontier performance in agentic and coding tasks"
+      :description "DEPRECATED: Please use gemini-3.6-flash instead"
       :capabilities (tool-use json media url)
       :mime-types ,gptel--gemini-media-mime-types
       :context-window 1048              ; 65536 output token limit
@@ -571,7 +595,7 @@ fetched server-side from https URLs for models with the `url' capability.")
       :output-cost 3.00
       :cutoff-date "2025-01")
      (gemini-2.5-pro
-      :description "Most powerful Gemini thinking model with state-of-the-art performance"
+      :description "DEPRECATED: Please use gemini-3.8-flash instead"
       :capabilities (tool-use json media url)
       :mime-types ,gptel--gemini-media-mime-types
       :context-window 1048              ; 65536 output token limit
@@ -579,7 +603,7 @@ fetched server-side from https URLs for models with the `url' capability.")
       :output-cost 10.00                ; 15 for >200k tokens
       :cutoff-date "2025-01")
      (gemini-2.5-flash
-      :description "Best in terms of price-performance, with well-rounded capabilities"
+      :description "DEPRECATED: Please use gemini-3.5-flash-lite instead"
       :capabilities (tool-use json media url)
       :mime-types ,gptel--gemini-media-mime-types
       :context-window 1048              ; 65536 output token limit
@@ -587,7 +611,7 @@ fetched server-side from https URLs for models with the `url' capability.")
       :output-cost 2.50
       :cutoff-date "2025-01")
      (gemini-2.5-flash-lite
-      :description "Fastest & cheapest 2.5 model, for high-volume, latency-sensitive tasks"
+      :description "DEPRECATED: Please use gemini-3.5-flash-lite instead"
       :capabilities (tool-use json media url)
       :mime-types ,gptel--gemini-lite-media-mime-types
       :context-window 1048              ; 64000 output token limit

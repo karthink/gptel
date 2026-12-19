@@ -608,21 +608,13 @@ Media files, if present, are placed in `gptel-context'."
       :input-cost 3
       :output-cost 15
       :cutoff-date "2025-08")
-     (claude-sonnet-4-5-20250929
-      :description "High-performance model with exceptional reasoning and efficiency"
-      :capabilities (media tool-use cache url)
-      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
-      :context-window 200
-      :input-cost 3
-      :output-cost 15
-      :cutoff-date "2025-07")
      (claude-haiku-5-5
       :description "High-volume, latency-sensitive tasks such as classification, extraction, and routing"
       :capabilities (media tool-use cache url)
       :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
       :context-window 1000
-      :input-cost 0.10
-      :output-cost 0.50
+      :input-cost 0.10                  ; 0.50 for >100k token prompts
+      :output-cost 0.50                 ; 2.50 for >100k token prompts
       :cutoff-date "2026-06")
      (claude-haiku-4-5-20251001
       :description "Near-frontier intelligence at blazing speeds with extended thinking"
@@ -632,14 +624,6 @@ Media files, if present, are placed in `gptel-context'."
       :input-cost 1
       :output-cost 5
       :cutoff-date "2025-02")
-     (claude-sonnet-4-20250514
-      :description "High-performance model with exceptional reasoning and efficiency"
-      :capabilities (media tool-use cache url)
-      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
-      :context-window 200
-      :input-cost 3
-      :output-cost 15
-      :cutoff-date "2025-03")
      (claude-fable-5-2
       :description "Most capable model for complex reasoning and advanced coding"
       :capabilities (media tool-use cache url)
@@ -680,14 +664,6 @@ Media files, if present, are placed in `gptel-context'."
       :input-cost 5
       :output-cost 25
       :cutoff-date "2026-05")
-     (claude-opus-4-9
-      :description "Most capable model for complex reasoning and advanced coding"
-      :capabilities (media tool-use cache url)
-      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
-      :context-window 1000
-      :input-cost 5
-      :output-cost 25
-      :cutoff-date "2026-01")
      (claude-opus-4-8
       :description "Most capable model for complex reasoning and advanced coding"
       :capabilities (media tool-use cache url)
@@ -708,33 +684,17 @@ Media files, if present, are placed in `gptel-context'."
       :description "Most capable model for complex reasoning and advanced coding"
       :capabilities (media tool-use cache url)
       :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
-      :context-window 200
+      :context-window 1000
       :input-cost 5
       :output-cost 25
       :cutoff-date "2025-08")
      (claude-opus-4-5-20251101
-      :description "Most capable model for complex reasoning and advanced coding"
+      :description "DEPRECATED: Use claude-opus-5-5 instead"
       :capabilities (media tool-use cache url)
       :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
       :context-window 200
       :input-cost 5
       :output-cost 25
-      :cutoff-date "2025-03")
-     (claude-opus-4-1-20250805
-      :description "Most capable model for complex reasoning and advanced coding"
-      :capabilities (media tool-use cache url)
-      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
-      :context-window 200
-      :input-cost 15
-      :output-cost 75
-      :cutoff-date "2025-03")
-     (claude-opus-4-20250514
-      :description "Anthropic's previous flagship model"
-      :capabilities (media tool-use cache url)
-      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
-      :context-window 200
-      :input-cost 15
-      :output-cost 75
       :cutoff-date "2025-03")))
   "List of available Anthropic models and associated properties.
 Keys:
