@@ -342,12 +342,14 @@ message."
           (protocol "https")
           (endpoint "/v1/chat/completions")
           (models '((deepseek-flash
+                     :description "Smallest DeepSeek model with native visual understanding"
                      :capabilities (media tool-use reasoning url)
                      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp")
                      :context-window 1000
                      :input-cost 0.15
                      :output-cost 0.6)
                     (deepseek-v4-pro
+                     :description "Flagship DeepSeek model for complex reasoning and high-quality text generation"
                      :capabilities (tool-use reasoning)
                      :context-window 1000
                      :input-cost 0.66
