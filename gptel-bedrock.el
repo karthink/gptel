@@ -83,12 +83,14 @@ back to the LLM)."
   ;; First, build the core Bedrock request data structure.
   (let ((base-request-data
          (nconc
-          `(:messages [,@prompts] :inferenceConfig (:maxTokens ,(or gptel-max-tokens 500)))
+          `(:messages [,@prompts]
+            :inferenceConfig (:maxTokens ,(or gptel-max-tokens 500)
+                              ,@(when gptel-temperature
+                                  `(:temperature ,gptel-temperature))))
           (when gptel-system-prompt
             `(:system [(:text ,gptel-system-prompt)
                        ,@(when (or (eq gptel-cache t) (memq 'system gptel-cache))
                            '((:cachePoint (:type "default"))))]))
-          (when gptel-temperature `(:temperature ,gptel-temperature))
           (when (and gptel-use-tools gptel-tools)
             `(:toolConfig (:toolChoice ,(if (eq gptel-use-tools 'force) '(:any '()) '(:auto '()))
                            :tools ,(let ((tools (gptel--parse-tools backend gptel-tools)))
