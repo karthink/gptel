@@ -95,6 +95,7 @@ gptel uses Curl if available, but falls back to the built-in url-retrieve to wor
       - [[#github-copilotchat][GitHub CopilotChat]]
       - [[#aws-bedrock][AWS Bedrock]]
       - [[#moonshot-kimi][Moonshot (Kimi)]]
+      - [[#meta][Meta]]
   - [[#usage][Usage]]
     - [[#in-any-buffer][In any buffer:]]
     - [[#in-a-dedicated-chat-buffer][In a dedicated chat buffer:]]
@@ -229,6 +230,7 @@ gptel supports a number of LLM providers:
 | GitHub CopilotChat   | GitHub account             |
 | Bedrock              | AWS credentials            |
 | Moonshot (Kimi)      | API key ([[https://platform.moonshot.cn/console][CN]] or [[https://platform.moonshot.ai/console][Global]])     |
+| Meta                 | [[https://dev.meta.ai/api-keys][API key]]                    |
 #+html: </div>
 
 *** OpenAI
@@ -1238,6 +1240,33 @@ Then you also need to add the tool declaration via =:request-params= because it 
 #+end_src
 
 Now the chat should be able to automatically use search. Try "what's new today" and you should expect the up-to-date news in response.
+
+#+html: </details>
+#+html: <details><summary>
+**** Meta
+#+html: </summary>
+
+Meta's API uses the OpenAI Responses API.  Register a backend with
+
+#+begin_src emacs-lisp
+(gptel-make-meta "Meta"                  ; Any name you want
+  :stream t
+  :key "your-api-key")                   ; can be a function that returns the key
+#+end_src
+
+You can pick this backend from the menu when using gptel (see [[#usage][Usage]]).
+
+***** (Optional) Set as the default gptel backend
+
+The above code makes the backend available to select.  If you want it to be the default backend for gptel, you can set this as the value of =gptel-backend=.  Use this instead of the above.
+
+#+begin_src emacs-lisp
+(setq gptel-model 'muse-spark-1.3
+      gptel-backend
+      (gptel-make-meta "Meta"            ; Any name you want
+        :key "your-api-key"              ; can be a function that returns the key
+        :stream t))
+#+end_src
 
 #+html: </details>
 ** Usage

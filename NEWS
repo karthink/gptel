@@ -30,6 +30,11 @@
 
 ** New models and backends
 
+- Add support for Meta models, supporting =muse-spark-1.3=,
+  =muse-spark-1.2=, =muse-spark-1.1=, =muse-ember-1.1=, =muse-ember-1.0=
+  and =muse-wonder-1.0=.  Use ~gptel-make-meta~ to use this backend, and
+  see the README for details.
+
 - New backend ~gptel-systemone~ for decision models using the "System
   One" API.  (Multiple providers, see "new features" below.)
 
