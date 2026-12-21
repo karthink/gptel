@@ -1267,7 +1267,7 @@ Register a backend with
              :context-window 512
              :input-cost 0.30
              :output-cost 1.20)
-            (solar-mini4
+            (solar-mini-4-5
              :description "Smaller, cheaper Solar model"
              :capabilities (tool-use json reasoning)
              :context-window 512
