@@ -1021,6 +1021,15 @@ All values must be numeric or nil.  Returns a new plist."
                                       (or v 0))))))
     rtn))
 
+;; NOTE: Remove after we drop Emacs 27.1 (#724)
+(defmacro gptel--temp-buffer (buf)
+  "Generate a temp buffer BUF.
+
+Compatibility macro for Emacs 27.1."
+  (if (< emacs-major-version 28)
+      `(generate-new-buffer ,buf)
+    `(generate-new-buffer ,buf t)))
+
 (defconst gptel--binary-sniff-bytes 8000
   "Number of leading bytes examined to detect binary files.
 Matches Git's NUL-detection window.")
@@ -1043,8 +1052,9 @@ Return nil if PATH is missing, unreadable or a directory."
               (with-current-buffer gptel--binary-sniff-buffer
                 (set-buffer-multibyte nil)))
             (with-current-buffer gptel--binary-sniff-buffer
+              (erase-buffer)
               (insert-file-contents-literally ;raw bytes, byte 0 included
-               path nil 0 gptel--binary-sniff-bytes 'replace) ;replace buffer contents
+               path nil 0 gptel--binary-sniff-bytes)
               (goto-char (point-min))
               (skip-chars-forward "^\0") ;C-level scan for first NUL
               (and (not (eobp))          ;NUL found, but...
@@ -1123,15 +1133,6 @@ defaults to \"application/json\"."
   `(save-excursion
      (skip-syntax-forward "w.")
      ,(macroexp-progn body)))
-
-;; NOTE: Remove after we drop Emacs 27.1 (#724)
-(defmacro gptel--temp-buffer (buf)
-  "Generate a temp buffer BUF.
-
-Compatibility macro for Emacs 27.1."
-  (if (< emacs-major-version 28)
-      `(generate-new-buffer ,buf)
-    `(generate-new-buffer ,buf t)))
 
 ;; This is defined in gptel, but we define it here as well as it's required by
 ;; `gptel--with-buffer-copy'.
@@ -2284,6 +2285,14 @@ be used to rerun or continue the request at a later time."
             (gptel--with-buffer-copy buffer nil nil
               (insert prompt)
               (setq major-mode 'fundamental-mode) ;Avoid mode-specific behavior
+              (current-buffer)))
+           ((and (plistp prompt) (keywordp (car prompt))) ;Elisp-encoded JSON, send as-is
+            (gptel--with-buffer-copy buffer nil nil
+              ;; FIXME(systemone): gptel-request unfortunately requires a :data
+              ;; buffer.  Find a way to avoid this prin1/read round trip.
+              (let ((print-level nil) (print-length nil))
+                (prin1 prompt (current-buffer)))
+              (setq major-mode 'lisp-data-mode) ;For the parser to distinguish type
               (current-buffer)))
            ((consp prompt)
             ;; (gptel--parse-list gptel-backend prompt)

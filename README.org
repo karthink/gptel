@@ -95,6 +95,7 @@ gptel uses Curl if available, but falls back to the built-in url-retrieve to wor
       - [[#github-copilotchat][GitHub CopilotChat]]
       - [[#aws-bedrock][AWS Bedrock]]
       - [[#moonshot-kimi][Moonshot (Kimi)]]
+      - [[#meta][Meta]]
       - [[#upstage-solar][Upstage (Solar)]]
   - [[#usage][Usage]]
     - [[#in-any-buffer][In any buffer:]]
@@ -230,6 +231,7 @@ gptel supports a number of LLM providers:
 | GitHub CopilotChat   | GitHub account             |
 | Bedrock              | AWS credentials            |
 | Moonshot (Kimi)      | API key ([[https://platform.moonshot.cn/console][CN]] or [[https://platform.moonshot.ai/console][Global]])     |
+| Meta                 | [[https://dev.meta.ai/api-keys][API key]]                    |
 | Upstage (Solar)      | [[https://console.upstage.ai/api-keys][API key]]                    |
 #+html: </div>
 
@@ -542,8 +544,8 @@ Register a backend with
 (gptel-make-openai "llama-cpp"          ;Any name
   :stream t                             ;Stream responses
   :protocol "http"
-  :host "localhost:8000"                ;Llama.cpp server location
-  :models '(test))                    ;Any names, doesn't matter for Llama
+  :host "localhost:9931"                ;Server location (llama.cpp defaults to 9931, llamafile to 8080)
+  :models '(test))                      ;Any names, doesn't matter for Llama
 #+end_src
 
 These are the required parameters, refer to the documentation of =gptel-make-openai= for more.
@@ -561,7 +563,7 @@ The above code makes the backend available to select.  If you want it to be the 
  gptel-backend (gptel-make-openai "llama-cpp"
                  :stream t
                  :protocol "http"
-                 :host "localhost:8000"
+                 :host "localhost:9931"
                  :models '(test)))
 #+end_src
 
@@ -760,12 +762,9 @@ Register a backend with
   :endpoint "/openai/v1/chat/completions"
   :stream t
   :key "your-api-key"                   ;can be a function that returns the key
-  :models '(gemma-7b-it
-            llama3-8b-8192
-            mixtral-8x7b-32768
-            openai/gpt-oss-20b
+  :models '(openai/gpt-oss-20b
             openai/gpt-oss-120b
-            qwen/qwen3.6-27b))
+            qwen/qwen3.8-27b))
 #+end_src
 
 You can pick this backend from the menu when using gptel (see [[#usage][Usage]]).  Note that Groq is fast enough that you could set =:stream nil= and still get near-instant responses.
@@ -776,19 +775,16 @@ The above code makes the backend available to select.  If you want it to be the 
 
 #+begin_src emacs-lisp
 ;; OPTIONAL configuration
-(setq gptel-model   'mixtral-8x7b-32768
+(setq gptel-model   'qwen/qwen3.8-27b
       gptel-backend
       (gptel-make-openai "Groq"
         :host "api.groq.com"
         :endpoint "/openai/v1/chat/completions"
         :stream t
         :key "your-api-key"
-        :models '(gemma-7b-it
-                  llama3-8b-8192
-                  mixtral-8x7b-32768
-                  openai/gpt-oss-20b
+        :models '(openai/gpt-oss-20b
                   openai/gpt-oss-120b
-                  qwen/qwen3.6-27b)))
+                  qwen/qwen3.8-27b)))
 #+end_src
 
 #+html: </details>
@@ -1249,6 +1245,33 @@ Now the chat should be able to automatically use search. Try "what's new today" 
 
 #+html: </details>
 #+html: <details><summary>
+**** Meta
+#+html: </summary>
+
+Meta's API uses the OpenAI Responses API.  Register a backend with
+
+#+begin_src emacs-lisp
+(gptel-make-meta "Meta"                  ; Any name you want
+  :stream t
+  :key "your-api-key")                   ; can be a function that returns the key
+#+end_src
+
+You can pick this backend from the menu when using gptel (see [[#usage][Usage]]).
+
+***** (Optional) Set as the default gptel backend
+
+The above code makes the backend available to select.  If you want it to be the default backend for gptel, you can set this as the value of =gptel-backend=.  Use this instead of the above.
+
+#+begin_src emacs-lisp
+(setq gptel-model 'muse-spark-1.3
+      gptel-backend
+      (gptel-make-meta "Meta"            ; Any name you want
+        :key "your-api-key"              ; can be a function that returns the key
+        :stream t))
+#+end_src
+
+#+html: </details>
+#+html: <details><summary>
 **** Upstage (Solar)
 #+html: </summary>
 
@@ -1531,8 +1554,9 @@ Alternatively, you can add/remove tools via
 
 The following repositories provide collections of tools written by gptel users.
 
-- [[https://github.com/skissue/llm-tool-collection][llm-tool-collection]] :: A community collection of tools for use with LLM clients in Emacs.  Includes LLM tools for interacting with files, Emacs buffers and running system commands.
 - [[https://github.com/karthink/gptel-agent][gptel-agent]] :: A collection of tools meant for agentic LLM use.  Includes tools for filesystem access and manipulation, running Bash commands, Emacs introspection and Elisp evaluation, web search and YouTube.
+- [[https://github.com/skissue/llm-tool-collection][llm-tool-collection]] :: A community collection of tools for use with LLM clients in Emacs.  Includes LLM tools for interacting with files, Emacs buffers and running system commands.
+- [[https://github.com/iamtoaster/gptel-yatools][gptel-yatools]] :: A set of tools for general agentic LLM use. Has filesystem tools, shell access, works over TRAMP, PlantUML diagrams.
 - [[https://github.com/ultronozm/codel.el][codel.el]] :: A collection of code editing tools.
 - [[https://codeberg.org/bajsicki/gptel-org-tools][gptel-org-tools]] :: Tools for interacting with Org files.
 - [[https://github.com/positron-solutions/ragmacs][ragmacs]] :: A collection of tools for Emacs introspection.
@@ -2027,6 +2051,7 @@ These differ from full "agentic" use in that the interactions are "one-shot", no
 
 - [[https://github.com/kmontag/macher][Macher]]: Project-aware multi-file LLM editing for Emacs.
 - [[https://github.com/karthink/gptel-agent][gptel-agent]]: Tools, presets and configuration for general agentic LLM use.
+- [[https://github.com/iamtoaster/gptel-yatools][gptel-yatools]]: A set of tools for general agentic LLM use.
 
 *Text completion*
 
