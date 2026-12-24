@@ -1995,6 +1995,34 @@ generated from functions."
 
 ;; MAYBE: Eventually can be simplified with string-edit, after we drop support
 ;; for Emacs 28.2.
+(defvar gptel--edit-directive-state nil)
+
+(defun gptel--edit-directive-confirm ()
+  "Confirm system message and return."
+  (interactive)
+  (let ((state gptel--edit-directive-state))
+    (let ((system-message
+           (buffer-substring-no-properties (plist-get state :msg-start) (point-max))))
+      (when-let ((sym (plist-get state :sym)))
+        (with-current-buffer (plist-get state :orig-buf)
+          (gptel--set-with-scope
+           sym (if (cdr-safe (plist-get state :directive))
+                   (prog1 (plist-get state :directive)
+                     (setcar (plist-get state :directive) system-message))
+                 system-message)
+           gptel--set-buffer-locally)))
+      (funcall (plist-get state :quit-to-menu))
+      (when-let ((callback (plist-get state :callback)))
+        (funcall callback system-message)))))
+
+(defun gptel--edit-directive-cancel ()
+  "Cancel system message update and return."
+  (interactive)
+  (let ((state gptel--edit-directive-state))
+    (funcall (plist-get state :quit-to-menu))
+    (when-let ((callback (plist-get state :callback)))
+      (funcall callback nil))))
+
 (cl-defun gptel--edit-directive (&optional sym &key prompt initial callback setup buffer)
   "Edit a gptel directive in a dedicated buffer.
 
@@ -2045,33 +2073,22 @@ whether the action is confirmed/cancelled."
                         (body-function . ,#'select-window)
                         (window-height . ,#'fit-window-to-buffer)))
       (let ((quit-to-menu
-             (lambda () "Cancel system message update and return."
+             (lambda ()
                (quit-window)
                (unless (minibufferp)
                  (display-buffer orig-buf
                                  `((display-buffer-reuse-window
                                     display-buffer-use-some-window)
                                    (body-function . ,#'select-window)))))))
+        (setq-local gptel--edit-directive-state
+                    (list :sym sym :directive directive :orig-buf orig-buf
+                          :msg-start msg-start :callback callback
+                          :quit-to-menu quit-to-menu))
         (use-local-map
          (make-composed-keymap
           (define-keymap
-            "C-c C-c"
-            (lambda () "Confirm system message and return."
-              (interactive)
-              (let ((system-message
-                     (buffer-substring-no-properties msg-start (point-max))))
-                (when sym
-                  (with-current-buffer orig-buf
-                    (gptel--set-with-scope
-                     sym (if (cdr-safe directive) ;Handle list of strings
-                             (prog1 directive (setcar directive system-message))
-                           system-message)
-                     gptel--set-buffer-locally)))
-                (funcall quit-to-menu)
-                (when (functionp callback) (funcall callback system-message))))
-            "C-c C-k" (lambda () (interactive)
-                        (funcall quit-to-menu)
-                        (when (functionp callback) (funcall callback nil))))
+            "C-c C-c" #'gptel--edit-directive-confirm
+            "C-c C-k" #'gptel--edit-directive-cancel)
           text-mode-map))))))
 
 ;; ** Suffix for displaying and removing context
