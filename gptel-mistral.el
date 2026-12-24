@@ -288,6 +288,12 @@ information if the stream contains it."
       :context-window 1024
       :input-cost 0.3
       :output-cost 1.2)
+     (zai-glm-5-4
+      :description "GLM-5.4 is the first model built on Z.ai's Loop Transformer architecture, which adds reasoning depth without adding parameters. GLM 5.4 also takes images, so your agents can work from UI screenshots and architecture diagrams."
+      :capabilities (tool-use json url responses-api)
+      :context-window 1024
+      :input-cost 1.4
+      :output-cost 4.4)
      ))
   "List of available Mistral models and associated properties.
 
