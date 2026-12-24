@@ -242,7 +242,21 @@ information if the stream contains it."
 
 (defconst gptel--mistral-models
   (gptel--process-models
-   '((mistral-large-4-0
+   '((mistral-5-0-nano
+      :description "Mistral 5 Nano is an open-weight 95B (6.7B active) Mixture-of-Experts model jointly pretrained with NVIDIA through the Nemotron Coalition and post-trained by Mistral. Built for high-volume, latency- and cost-sensitive workloads, it delivers strong reasoning and agentic performance with a 1M-token context window."
+      :capabilities (media tool-use json url responses-api)
+      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp")
+      :context-window 1024
+      :input-cost 0.105
+      :output-cost 0.30)
+     (mistral-5-0-flash
+      :description "Mistral 5 Flash is an open-weight 422B (24B active) Mixture-of-Experts model jointly pretrained with NVIDIA through the Nemotron Coalition and post-trained by Mistral. Built for agentic and coding workloads, it combines frontier reasoning with high serving efficiency and a 1M-token context window."
+      :capabilities (media tool-use json url responses-api)
+      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp")
+      :context-window 1024
+      :input-cost 0.21
+      :output-cost 0.60)
+     (mistral-large-4-0
       :description "Mistral Large 4 is a state-of-the-art, open-weight, general-purpose multimodal model with a granular Mixture-of-Experts architecture. It features 52B active parameters and 1.05T total parameters, and a 1.6B vision encoder."
       :capabilities (media tool-use json url responses-api)
       :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp")
