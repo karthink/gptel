@@ -642,9 +642,11 @@ send in queries.  (See `gptel--num-messages-to-send' for the last one.)"
 
     ;; Model and backend
     (if (gptel--preset-mismatch-value preset-spec :model gptel-model)
-        (org-entry-put pt "GPTEL_MODEL" (gptel--model-name gptel-model)))
+        (org-entry-put pt "GPTEL_MODEL" (gptel--model-name gptel-model))
+      (org-entry-delete pt "GPTEL_MODEL"))
     (if (gptel--preset-mismatch-value preset-spec :backend gptel-backend)
-        (org-entry-put pt "GPTEL_BACKEND" (gptel-backend-name gptel-backend)))
+        (org-entry-put pt "GPTEL_BACKEND" (gptel-backend-name gptel-backend))
+      (org-entry-delete pt "GPTEL_BACKEND"))
     ;; System message
     (let ((parsed (car-safe (gptel--parse-directive gptel-system-prompt))))
       (if (gptel--preset-mismatch-value preset-spec :system parsed)
