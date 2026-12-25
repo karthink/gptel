@@ -1048,7 +1048,7 @@ TOKENS-FULL is the cumulative token usage for the request (so far)."
           (add-hook 'gptel-post-response-functions #'font-lock-flush nil t))
          ((derived-mode-p 'markdown-mode)
           (font-lock-add-keywords ;keymap is a font-lock-managed property in markdown-mode
-           nil '(("^```[ \t]*\\([[:alpha:]][^\n]*\\)?$" ;match code fences
+           nil '(("^`\\{3,\\}[ \t]*\\([[:alpha:]][^\n]*\\)?$" ;match code fences
                   0 (list 'face nil 'keymap gptel--markdown-block-map))))
           (jit-lock-register 'gptel-markdown--annotate-links)))
         (gptel--restore-state)
