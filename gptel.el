@@ -2206,7 +2206,7 @@ USE-MINIBUFFER is non-nil)."
                  (choice (read-multiple-choice prompt choices)))
             (pcase (car choice)
               (?y (gptel--accept-tool-calls tool-calls))
-              (?n (gptel--reject-tool-calls))
+              (?n (gptel--reject-tool-calls nil nil info))
               (?r (gptel--steer-tool-calls tool-calls nil info))
               (?i (gptel--inspect-tool-calls tool-calls info))))
         ;; Prompt for confirmation from the response buffer
@@ -2228,8 +2228,12 @@ USE-MINIBUFFER is non-nil)."
                            (text-property-search-backward 'gptel 'response)
                            (point)))
                (preview-handlers)
-               (ov (or (cdr-safe (get-char-property-and-overlay
-                                  start-marker 'gptel-tool))
+               ;; Reuse an existing overlay only for the same request.
+               (ov (or (cl-find-if
+                        (lambda (o)
+                          (and (overlay-get o 'gptel-tool)
+                               (eq (overlay-get o 'info) info)))
+                        (overlays-at start-marker))
                        (make-overlay ov-start (or tracking-marker start-marker)
                                      nil nil nil)))
                (arg-values)
@@ -2412,66 +2416,74 @@ overlay in the query buffer."
   (interactive (pcase-let ((`(,resp . ,o) (get-char-property-and-overlay
                                            (point) 'gptel-tool)))
                  (list resp o)))
-  (when (overlayp ov)                   ;Update UI indicator
-    (with-current-buffer (overlay-buffer ov)
-      (when gptel-mode
-        (let ((names (cl-loop for call in tool-calls
-                              collect (gptel-tool-name (car call)))))
-          (gptel--update-status
-           (concat
-            (propertize
-             (if (length> names 1) " Calling tools (" " Calling tool (")
-             'face 'mode-line-emphasis)
-            (mapconcat (lambda (name) (propertize name 'face 'font-lock-keyword-face))
-                       names (propertize ", " 'face 'mode-line-emphasis))
-            (propertize ")" 'face 'mode-line-emphasis)))))))
-  ;; Clear the overlays first, because we need the buffer to be cleaned up
-  ;; before inserting synchronous tool results.
-  (when (and (overlayp ov) (overlay-buffer ov))
-    (with-current-buffer (overlay-buffer ov)
-      (when-let* ((preview-handles (overlay-get ov 'previews)))
-        (dolist (func-to-handle preview-handles)
-          (when (car func-to-handle) (apply func-to-handle))))
-      (dolist (prompt-ov (overlay-get ov 'prompt))
-        (when-let* (((overlay-buffer prompt-ov))
-                    (inhibit-read-only t))
-          (delete-region (overlay-start prompt-ov)
-                         (overlay-end prompt-ov)))))
-    (delete-overlay ov))
-  (message "Continuing query...")
-  (cl-loop for (tool-spec arg-plist process-tool-result) in tool-calls
-           for arg-values = (gptel--map-tool-args tool-spec arg-plist)
-           do
-           (if (gptel-tool-async tool-spec)
-               (apply (gptel-tool-function tool-spec)
-                      process-tool-result arg-values)
-             (let ((result
-                    (condition-case errdata
-                        (apply (gptel-tool-function tool-spec) arg-values)
-                      (error (mapconcat #'gptel--to-string errdata " ")))))
-               (funcall process-tool-result result)))))
+  (let ((buf (and (overlayp ov) (overlay-buffer ov))))
+    (when buf                           ;Update UI indicator
+      (with-current-buffer buf
+        (when gptel-mode
+          (let ((names (cl-loop for call in tool-calls
+                                collect (gptel-tool-name (car call)))))
+            (gptel--update-status
+             (concat
+              (propertize
+               (if (length> names 1) " Calling tools (" " Calling tool (")
+               'face 'mode-line-emphasis)
+              (mapconcat (lambda (name) (propertize name 'face 'font-lock-keyword-face))
+                         names (propertize ", " 'face 'mode-line-emphasis))
+              (propertize ")" 'face 'mode-line-emphasis)))))))
+    ;; Clear the overlays first, because we need the buffer to be cleaned up
+    ;; before inserting synchronous tool results.
+    (when buf
+      (with-current-buffer buf
+        (when-let* ((preview-handles (overlay-get ov 'previews)))
+          (dolist (func-to-handle preview-handles)
+            (when (car func-to-handle) (apply func-to-handle))))
+        (dolist (prompt-ov (overlay-get ov 'prompt))
+          (when-let* (((overlay-buffer prompt-ov))
+                      (inhibit-read-only t))
+            (delete-region (overlay-start prompt-ov)
+                           (overlay-end prompt-ov)))))
+      (delete-overlay ov))
+    (message "Continuing query...")
+    (with-current-buffer (if (buffer-live-p buf) buf (current-buffer))
+      (cl-loop for (tool-spec arg-plist process-tool-result) in tool-calls
+               for arg-values = (gptel--map-tool-args tool-spec arg-plist)
+               do
+               (if (gptel-tool-async tool-spec)
+                   (apply (gptel-tool-function tool-spec)
+                          process-tool-result arg-values)
+                 (let ((result
+                        (condition-case errdata
+                            (apply (gptel-tool-function tool-spec) arg-values)
+                          (error (mapconcat #'gptel--to-string errdata " ")))))
+                   (funcall process-tool-result result)))))))
 
-(defun gptel--reject-tool-calls (&optional _tool-calls ov)
+(defun gptel--reject-tool-calls (&optional _tool-calls ov info)
   "Cancel pending tool-calls.
 
-OV is the tool call dispatch overlay."
+OV is the tool call dispatch overlay.  INFO is the request state plist."
   (interactive (pcase-let ((`(,resp . ,o) (get-char-property-and-overlay
                                            (point) 'gptel-tool)))
-                 (list resp o)))
-  (gptel--update-status " Tools cancelled" 'error)
-  (message (substitute-command-keys
-            "Tool calls canceled.  \\[gptel-menu] to continue them!"))
-  (when (and (overlayp ov) (overlay-buffer ov))
-    (with-current-buffer (overlay-buffer ov)
-      (when-let* ((preview-handles (overlay-get ov 'previews)))
-        (dolist (func-to-handle preview-handles)
-          (when (car func-to-handle) (apply func-to-handle))))
-      (dolist (prompt-ov (overlay-get ov 'prompt))
-        (when-let* (((overlay-buffer prompt-ov))
-                    (inhibit-read-only t))
-          (delete-region (overlay-start prompt-ov)
-                         (overlay-end prompt-ov)))))
-    (delete-overlay ov)))
+                 (list resp o (and (overlayp o) (overlay-get o 'info)))))
+  (let* ((buf (and (overlayp ov) (overlay-buffer ov)))
+         (info (or info (and buf (overlay-get ov 'info))))
+         (on-reject (plist-get info :reject-callback)))
+    (with-current-buffer (if (buffer-live-p buf) buf (current-buffer))
+      (gptel--update-status " Tools cancelled" 'error))
+    (message (substitute-command-keys
+              "Tool calls canceled.  \\[gptel-menu] to continue them!"))
+    (when buf
+      (with-current-buffer buf
+        (when-let* ((preview-handles (overlay-get ov 'previews)))
+          (dolist (func-to-handle preview-handles)
+            (when (car func-to-handle) (apply func-to-handle))))
+        (dolist (prompt-ov (overlay-get ov 'prompt))
+          (when-let* (((overlay-buffer prompt-ov))
+                      (inhibit-read-only t))
+            (delete-region (overlay-start prompt-ov)
+                           (overlay-end prompt-ov)))))
+      (delete-overlay ov))
+    (when (functionp on-reject)
+      (funcall on-reject info))))
 
 (defun gptel--steer-tool-calls (&optional tool-calls ov info)
   "Reject pending TOOL-CALLS and continue the request chain.
@@ -2482,26 +2494,30 @@ the request state plist."
   (interactive (pcase-let ((`(,resp . ,o) (get-char-property-and-overlay
                                            (point) 'gptel-tool)))
                  (list resp o (and (overlayp o) (overlay-get o 'info)))))
-  (setq info (or info (and (overlayp ov) (overlay-get ov 'info))))
-  (when (and tool-calls info)
-    (gptel--update-status " Tools rejected" 'error)
-    (let* ((tool-result "Tool call rejected by user.")
-           (msg (read-string "Reject with instructions: "
-                             nil nil tool-result)))
-      (plist-put info :steering-message msg)
-      (cl-loop for (_tool-spec _arg-plist process-tool-result) in tool-calls
-               do (funcall process-tool-result tool-result))))
-  (when (and (overlayp ov) (overlay-buffer ov))
-    (with-current-buffer (overlay-buffer ov)
-      (when-let* ((preview-handles (overlay-get ov 'previews)))
-        (dolist (func-to-handle preview-handles)
-          (when (car func-to-handle) (apply func-to-handle))))
-      (dolist (prompt-ov (overlay-get ov 'prompt))
-        (when-let* (((overlay-buffer prompt-ov))
-                    (inhibit-read-only t))
-          (delete-region (overlay-start prompt-ov)
-                         (overlay-end prompt-ov)))))
-    (delete-overlay ov)))
+  (let* ((buf (and (overlayp ov) (overlay-buffer ov)))
+         (info (or info (and buf (overlay-get ov 'info))))
+         (tool-result "Tool call rejected by user.")
+         (msg (when (and tool-calls info)
+                (read-string "Reject with instructions: "
+                             nil nil tool-result))))
+    ;; Clear overlays first so rear-advance prompt-ov won't delete steering text.
+    (when buf
+      (with-current-buffer buf
+        (when-let* ((preview-handles (overlay-get ov 'previews)))
+          (dolist (func-to-handle preview-handles)
+            (when (car func-to-handle) (apply func-to-handle))))
+        (dolist (prompt-ov (overlay-get ov 'prompt))
+          (when-let* (((overlay-buffer prompt-ov))
+                      (inhibit-read-only t))
+            (delete-region (overlay-start prompt-ov)
+                           (overlay-end prompt-ov)))))
+      (delete-overlay ov))
+    (when (and tool-calls info)
+      (with-current-buffer (if (buffer-live-p buf) buf (current-buffer))
+        (gptel--update-status " Tools rejected" 'error)
+        (plist-put info :steering-message msg)
+        (cl-loop for (_tool-spec _arg-plist process-tool-result) in tool-calls
+                 do (funcall process-tool-result tool-result))))))
 
 (defun gptel--dispatch-tool-calls (choice)
   "Dispatch on tool-calls with CHOICE."
