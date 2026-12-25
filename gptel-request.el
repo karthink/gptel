@@ -1153,7 +1153,8 @@ For BUF, START, END and BODY-THUNK see `gptel--with-buffer-copy'."
     (with-current-buffer temp-buffer
       (dolist (sym '( gptel-backend gptel-system-prompt gptel-model
                       gptel-mode gptel-track-response gptel-track-media
-                      gptel-use-tools gptel-tools gptel-use-curl gptel--schema
+                      gptel-use-tools gptel-tools gptel-confirm-tool-calls
+                      gptel-use-curl gptel--schema
                       gptel-use-context gptel-context gptel--num-messages-to-send
                       gptel-stream gptel-include-reasoning gptel--request-params
                       gptel-temperature gptel-max-tokens gptel-cache))
@@ -1980,7 +1981,8 @@ injects the results into the prompt data and transitions the FSM."
               (tool-use (cl-remove-if (lambda (tc) (plist-get tc :result))
                                       (plist-get info :tool-use))))
     (with-current-buffer (plist-get info :buffer)
-      (let ((pending-calls))
+      (let ((pending-calls)
+            (gptel-confirm-tool-calls (plist-get info :confirm-tool-calls)))
         (mapc                           ; Construct function calls
          (lambda (tool-call)
            (letrec ((args (plist-get tool-call :args))
@@ -2417,6 +2419,7 @@ Initiate the request when done."
           (plist-put info :include-reasoning gptel-include-reasoning))
         (when (and gptel-use-tools gptel-tools)
           (plist-put info :tools gptel-tools))
+        (plist-put info :confirm-tool-calls gptel-confirm-tool-calls)
         (plist-put info :data
                    (gptel--request-data gptel-backend full-prompt)))
       (kill-buffer (current-buffer)))
