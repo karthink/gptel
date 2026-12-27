@@ -96,6 +96,7 @@ gptel uses Curl if available, but falls back to the built-in url-retrieve to wor
       - [[#aws-bedrock][AWS Bedrock]]
       - [[#moonshot-kimi][Moonshot (Kimi)]]
       - [[#meta][Meta]]
+      - [[#topxai][TopxAI]]
   - [[#usage][Usage]]
     - [[#in-any-buffer][In any buffer:]]
     - [[#in-a-dedicated-chat-buffer][In a dedicated chat buffer:]]
@@ -231,6 +232,7 @@ gptel supports a number of LLM providers:
 | Bedrock              | AWS credentials            |
 | Moonshot (Kimi)      | API key ([[https://platform.moonshot.cn/console][CN]] or [[https://platform.moonshot.ai/console][Global]])     |
 | Meta                 | [[https://dev.meta.ai/api-keys][API key]]                    |
+| TopxAI               | [[https://api.topxai.xyz/keys][API key]]                    |
 #+html: </div>
 
 *** OpenAI
@@ -1267,6 +1269,35 @@ The above code makes the backend available to select.  If you want it to be the 
         :key "your-api-key"              ; can be a function that returns the key
         :stream t))
 #+end_src
+
+#+html: </details>
+#+html: <details><summary>
+**** TopxAI
+#+html: </summary>
+
+One TopxAI key works with both Chat Completions and Messages.  For Chat Completions, register an OpenAI-style backend.
+
+#+begin_src emacs-lisp
+;; TopxAI: one key, OpenAI-compatible endpoint
+(gptel-make-openai "TopxAI"
+  :host "api.topxai.xyz"
+  :endpoint "/v1/chat/completions"
+  :stream t
+  :key "your-api-key"                   ;can be a function that returns the key
+  :models '(topx-arc topx-orb topx-cub topx-pip))
+#+end_src
+
+To use Messages, register an Anthropic backend.
+
+#+begin_src emacs-lisp
+(gptel-make-anthropic "TopxAI Messages"
+  :host "api.topxai.xyz"
+  :stream t
+  :key "your-api-key"
+  :models '(topx-arc topx-orb topx-cub topx-pip))
+#+end_src
+
+See [[https://api.topxai.xyz/pricing][TopxAI's price list]] for the current models and [[https://api.topxai.xyz/docs/api-reference][its API reference]] for the endpoints.  =topx-decision= uses a separate API outside these chat backends.
 
 #+html: </details>
 ** Usage
