@@ -762,7 +762,7 @@ adds the endpoint path):
   :host "api.greenpt.ai"
   :stream t
   :key (lambda () (getenv "GREENPT_API_KEY"))
-  :models '(glm-5.3-flash deepseek-v4.1-flash))
+  :models '(deepseek-v4.1-flash-1214 glm-5.4))
 #+end_src
 
 Select GreenPT from the gptel menu.  To use other models, copy the IDs
