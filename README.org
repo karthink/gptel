@@ -82,6 +82,7 @@ gptel uses Curl if available, but falls back to the built-in url-retrieve to wor
       - [[#anyscale][Anyscale]]
       - [[#perplexity][Perplexity]]
       - [[#anthropic-claude][Anthropic (Claude)]]
+      - [[#greenpt][GreenPT]]
       - [[#groq][Groq]]
       - [[#mistral-le-chat][Mistral Le Chat]]
       - [[#openrouter][OpenRouter]]
@@ -214,6 +215,7 @@ gptel supports a number of LLM providers:
 | Kagi FastGPT         | [[https://kagi.com/settings?p=api][API key]]                    |
 | Kagi Summarizer      | [[https://kagi.com/settings?p=api][API key]]                    |
 | Azure                | Deployment and API key     |
+| GreenPT              | [[https://account.greenpt.ai/api/keys][API key]]                    |
 | Groq                 | [[https://console.groq.com/keys][API key]]                    |
 | Mistral Le Chat      | [[https://console.mistral.ai/api-keys][API key]]                    |
 | Perplexity           | [[https://docs.perplexity.ai/docs/getting-started][API key]]                    |
@@ -745,6 +747,26 @@ To use Claude 3.7 Sonnet model in its "thinking" mode, you can define a second C
 You can set the reasoning budget tokens and max tokens for this usage via the =:budget_tokens= and =:max_tokens= keys here, respectively.
 
 You can control whether/how the reasoning output is shown via gptel's menu or =gptel-include-reasoning=, see [[#handle-reasoning-content][handling reasoning content]]. 
+
+#+html: </details>
+#+html: <details><summary>
+**** GreenPT
+#+html: </summary>
+
+Set =GREENPT_API_KEY= in the environment where you start Emacs.  Register
+the backend using the default EU host, without the =/v1= suffix (gptel
+adds the endpoint path):
+
+#+begin_src emacs-lisp
+(gptel-make-openai "GreenPT"
+  :host "api.greenpt.ai"
+  :stream t
+  :key (lambda () (getenv "GREENPT_API_KEY"))
+  :models '(glm-5.3-flash deepseek-v4.1-flash))
+#+end_src
+
+Select GreenPT from the gptel menu.  To use other models, copy the IDs
+from the [[https://docs.greenpt.ai/model-cards][model cards]] into =:models=.
 
 #+html: </details>
 #+html: <details><summary>
