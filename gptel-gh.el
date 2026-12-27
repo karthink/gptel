@@ -174,6 +174,14 @@
      :input-cost 4
      :output-cost 20
      :cutoff-date "2026-06")
+    (claude-opus-5.6
+     :description "Long-running agentic coding and knowledge work"
+     :capabilities (media tool-use cache)
+     :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp" "application/pdf")
+     :context-window 1000
+     :input-cost 4
+     :output-cost 20
+     :cutoff-date "2026-06")
     (claude-fable-5
      :description "Most capable model for complex reasoning and advanced coding"
      :capabilities (media tool-use cache)

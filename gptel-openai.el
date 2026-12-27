@@ -523,7 +523,29 @@ Completions API supports only images and PDF.")
 
 (defconst gptel--openai-models
   (gptel--process-models
-   `((gpt-5.4-mini
+   `((gpt-6.2-sol
+      :description "Faster, more cost-efficient version of GPT-6.2-astra"
+      :capabilities (media tool-use json url responses-api)
+      :mime-types ,gptel--openai-media-mime-types
+      :context-window 1050
+      :input-cost 2
+      :output-cost 10)
+     (gpt-6.3-astra
+      :description "The best model for coding and agentic tasks"
+      :capabilities (media tool-use json url responses-api)
+      :mime-types ,gptel--openai-media-mime-types
+      :context-window 1050
+      :input-cost 8
+      :output-cost 40
+      :cutoff-date "2026-05")
+     (gpt-6.2-astra
+      :description "The best model for coding and agentic tasks"
+      :capabilities (media tool-use json url responses-api)
+      :mime-types ,gptel--openai-media-mime-types
+      :context-window 1050
+      :input-cost 8
+      :output-cost 40)
+     (gpt-5.4-mini
       :description "Faster, more cost-efficient version of GPT-5.4"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
@@ -532,7 +554,7 @@ Completions API supports only images and PDF.")
       :output-cost 4.50
       :cutoff-date "2025-08")
      (gpt-5.4-nano
-      :description "Fastest, cheapest version of GPT-5.4"
+      :description "DEPRECATED: Use gpt-6-luna instead"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 400
@@ -600,8 +622,8 @@ Completions API supports only images and PDF.")
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 1050
-      :input-cost 4
-      :output-cost 20
+      :input-cost 5
+      :output-cost 30
       :cutoff-date "2026-02")
      (gpt-5.6-terra
       :description "Faster, more cost-efficient version of GPT-5.6"
@@ -635,14 +657,6 @@ Completions API supports only images and PDF.")
       :input-cost 30
       :output-cost 180
       :cutoff-date "2025-12")
-     (gpt-5.3-chat-latest
-      :description "Answers right away"
-      :capabilities (media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 400
-      :input-cost 1.75
-      :output-cost 14
-      :cutoff-date "2025-08")
      (gpt-5.2
       :description "The best model for coding and agentic tasks"
       :capabilities (media tool-use json url responses-api)
@@ -652,31 +666,7 @@ Completions API supports only images and PDF.")
       :output-cost 14
       :cutoff-date "2025-08")
      (gpt-5.1
-      :description "The best model for coding and agentic tasks"
-      :capabilities (media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 400
-      :input-cost 1.25
-      :output-cost 10
-      :cutoff-date "2024-09")
-     (gpt-5-mini
-      :description "Faster, more cost-efficient version of GPT-5"
-      :capabilities (media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 400
-      :input-cost 0.25
-      :output-cost 2.0
-      :cutoff-date "2024-09")
-     (gpt-5-nano
-      :description "Fastest, cheapest version of GPT-5"
-      :capabilities (media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 400
-      :input-cost 0.05
-      :output-cost 0.40
-      :cutoff-date "2024-09")
-     (gpt-5
-      :description "Flagship model for coding, reasoning, and agentic tasks across domains"
+      :description "DEPRECATED: Use gpt-6.2-sol instead"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 400
@@ -684,22 +674,14 @@ Completions API supports only images and PDF.")
       :output-cost 10
       :cutoff-date "2024-09")
      (gpt-4.1-mini
-      :description "Balance between intelligence, speed and cost"
+      :description "DEPRECATED: Use gpt-6-luna instead"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 1024
       :input-cost 0.4
       :output-cost 1.6)
-     (gpt-4.1-nano
-      :description "Fastest, most cost-effective GPT-4.1 model"
-      :capabilities (media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 1024
-      :input-cost 0.10
-      :output-cost 0.40
-      :cutoff-date "2024-05")
      (gpt-4.1
-      :description "Flagship model for complex tasks"
+      :description "DEPRECATED: Use gpt-6-luna instead"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 1024
@@ -707,7 +689,7 @@ Completions API supports only images and PDF.")
       :output-cost 8.0
       :cutoff-date "2024-05")
      (gpt-4o-mini
-      :description "Cheap model for fast tasks; cheaper & more capable than GPT-3.5 Turbo"
+      :description "DEPRECATED: Use gpt-6-luna instead"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 128
@@ -715,82 +697,12 @@ Completions API supports only images and PDF.")
       :output-cost 0.60
       :cutoff-date "2023-10")
      (gpt-4o
-      :description "Advanced model for complex tasks; cheaper & faster than GPT-Turbo"
+      :description "DEPRECATED: Use gpt-6-luna instead"
       :capabilities (media tool-use json url responses-api)
       :mime-types ,gptel--openai-media-mime-types
       :context-window 128
       :input-cost 2.50
       :output-cost 10
-      :cutoff-date "2023-10")
-     (gpt-4.5-preview
-      :description "DEPRECATED: Use gpt-4.1 instead"
-      :capabilities (media tool-use url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 128
-      :input-cost 75
-      :output-cost 150
-      :cutoff-date "2023-10")
-     (gpt-4-turbo
-      :description "Previous high-intelligence model"
-      :capabilities (media tool-use url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 128
-      :input-cost 10
-      :output-cost 30
-      :cutoff-date "2023-11")
-     (gpt-4
-      :description "GPT-4 snapshot from June 2023 with improved function calling support"
-      :mime-types ,gptel--openai-media-mime-types
-      :capabilities (media url responses-api)
-      :context-window 8.192
-      :input-cost 30
-      :output-cost 60
-      :cutoff-date "2023-11")
-     (o4-mini
-      :description "Fast, effective reasoning with efficient performance in coding and visual tasks"
-      :capabilities (reasoning media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 200
-      :input-cost 1.10
-      :output-cost 4.40
-      :cutoff-date "2024-05")
-     (o3-mini
-      :description "High intelligence at the same cost and latency targets of o1-mini"
-      :context-window 200
-      :input-cost 1.10
-      :output-cost 4.40
-      :cutoff-date "2023-10"
-      :capabilities (reasoning tool-use json responses-api))
-     (o3
-      :description "Well-rounded and powerful model across domains"
-      :capabilities (reasoning media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 200
-      :input-cost 2
-      :output-cost 8
-      :cutoff-date "2024-05")
-     (o3-pro
-      :description "Maximum performance model for reasoning tasks"
-      :capabilities (reasoning media tool-use json url responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 200
-      :input-cost 20
-      :output-cost 80
-      :cutoff-date "2024-05")
-     (o1-mini
-      :description "Faster and cheaper reasoning model good at coding, math, and science"
-      :context-window 128
-      :input-cost 1.10
-      :output-cost 4.40
-      :cutoff-date "2023-10"
-      :capabilities (nosystem reasoning responses-api))
-     (o1
-      :description "Reasoning model designed to solve hard problems across domains"
-      :capabilities (media reasoning responses-api)
-      :mime-types ,gptel--openai-media-mime-types
-      :context-window 200
-      :input-cost 15
-      :output-cost 60
       :cutoff-date "2023-10")))
   "List of available OpenAI models and associated properties.
 

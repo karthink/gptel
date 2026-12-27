@@ -28,7 +28,8 @@
 (require 'map)
 (eval-and-compile
   (require 'gptel-request)
-  (require 'gptel-openai))
+  (require 'gptel-openai)
+  (require 'gptel-openai-responses))
 
 (defvar json-object-type)
 
@@ -342,12 +343,14 @@ message."
           (protocol "https")
           (endpoint "/v1/chat/completions")
           (models '((deepseek-flash
+                     :description "Smallest DeepSeek model with native visual understanding"
                      :capabilities (media tool-use reasoning url)
                      :mime-types ("image/jpeg" "image/png" "image/gif" "image/webp")
                      :context-window 1000
                      :input-cost 0.15
                      :output-cost 0.6)
                     (deepseek-v4-pro
+                     :description "Flagship DeepSeek model for complex reasoning and high-quality text generation"
                      :capabilities (tool-use reasoning)
                      :context-window 1000
                      :input-cost 0.66
@@ -489,6 +492,97 @@ their meanings see `gptel-make-openai'."
     (setf (alist-get name gptel--known-backends nil nil #'equal) backend)
     backend))
 
+;;; Meta
+(defconst gptel--meta-media-mime-types
+  '("image/png" "image/jpeg" "image/jpg" "image/gif" "image/webp"
+    "image/x-icon" "application/pdf"
+    "video/mp4" "audio/mpeg" "audio/wav"
+    "text/plain" "application/json" "application/jsonl"))
+
+;;;###autoload
+(cl-defun gptel-make-meta
+    (name &key curl-args stream key request-params
+          (header (lambda (_info)
+                    (when-let* ((key (gptel--get-api-key)))
+                      `(("Authorization" . ,(concat "Bearer " key))))))
+          (host "api.meta.ai")
+          (protocol "https")
+          (endpoint "/v1/responses")
+          (models
+           `((muse-spark-1.3
+              :capabilities (media tool-use responses-api)
+              :mime-types ,gptel--meta-media-mime-types
+              :context-window 1049      ; 1048576 tokens, in thousands
+              :input-cost 1.25
+              :output-cost 4.25
+              :cutoff-date "2026-01")
+             (muse-spark-1.2
+              :capabilities (media tool-use responses-api)
+              :mime-types ,gptel--meta-media-mime-types
+              :context-window 1049
+              :input-cost 1.25
+              :output-cost 4.25
+              :cutoff-date "2026-01")
+             (muse-spark-1.1
+              :capabilities (media tool-use responses-api)
+              :mime-types ,gptel--meta-media-mime-types
+              :context-window 1049
+              :input-cost 1.25
+              :output-cost 4.25
+              :cutoff-date "2026-01")
+             (muse-ember-1.1
+              :capabilities (media tool-use responses-api)
+              :mime-types ,gptel--meta-media-mime-types
+              :context-window 1049
+              :input-cost 0.07
+              :output-cost 0.35
+              :cutoff-date "2026-01")
+             (muse-ember-1.0
+              :capabilities (media tool-use responses-api)
+              :mime-types ,gptel--meta-media-mime-types
+              :context-window 1049
+              :input-cost 0.10
+              :output-cost 0.50
+              :cutoff-date "2026-01")
+             (muse-wonder-1.0
+              :capabilities (media tool-use responses-api)
+              :mime-types ,gptel--meta-media-mime-types
+              :context-window 1049
+              :input-cost 4.00
+              :output-cost 20.00
+              :cutoff-date "2026-01"))))
+  "Register a Meta backend for gptel with NAME.
+
+The Meta API uses the OpenAI Responses API.
+
+Keyword arguments:
+
+KEY is a variable whose value is the API key, or function that
+returns the key.
+
+STREAM is a boolean to toggle streaming responses, defaults to
+false.
+
+The remaining keyword arguments (CURL-ARGS, REQUEST-PARAMS,
+HEADER, HOST, PROTOCOL, ENDPOINT and MODELS) are optional; for
+their meanings see `gptel-make-openai'."
+  (declare (indent 1))
+  (let ((backend (gptel--make-openai-responses
+                  :name name
+                  :host host
+                  :header header
+                  :key key
+                  :models (gptel--process-models models)
+                  :protocol protocol
+                  :endpoint endpoint
+                  :stream stream
+                  :request-params request-params
+                  :curl-args curl-args
+                  :url (if protocol
+                           (concat protocol "://" host endpoint)
+                         (concat host endpoint)))))
+    (setf (alist-get name gptel--known-backends nil nil #'equal) backend)
+    backend))
 
 (provide 'gptel-openai-extras)
 ;;; gptel-openai-extras.el ends here
