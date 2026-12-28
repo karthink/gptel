@@ -190,6 +190,17 @@ on a line by themselves, separated from surrounding text."
           (const :tag "Standalone links" gptel-org--link-standalone-p)
           (function :tag "Function")))
 
+(defcustom gptel-org-auto-sync-properties nil
+  "Sync live buffer-local gptel state to Org `GPTEL_*' properties before send.
+
+When non-nil, sending from an Org buffer that already has `GPTEL_*'
+properties updates the governing drawer from the current buffer-local
+settings (model, backend, preset, system prompt, tools, temperature,
+max tokens, and turn count) before `gptel-org--send-with-props' reads
+them.  Unmodified drawers whose values already match are left untouched."
+  :group 'gptel
+  :type 'boolean)
+
 (defconst gptel-org--link-regex
   (concat "\\(?:" org-link-bracket-re "\\|" org-link-angle-re "\\)")
   "Link regex for `gptel-mode' in Org mode.")
@@ -523,16 +534,19 @@ parameters.
 
 ARGS are the original function call arguments."
   (if (derived-mode-p 'org-mode)
-      (cl-destructuring-bind
-          ( gptel-org--presets gptel-system-prompt gptel-backend
-            gptel-model gptel-temperature gptel-max-tokens
-            gptel--num-messages-to-send gptel-tools)
-          (seq-mapn (lambda (a b) (or a b))
-                    (gptel-org--entry-properties)
-                    (list gptel-org--presets gptel-system-prompt gptel-backend
-                          gptel-model gptel-temperature gptel-max-tokens
-                          gptel--num-messages-to-send gptel-tools))
-        (apply send-fun args))
+      (progn
+        (when gptel-org-auto-sync-properties
+          (gptel-org--sync-properties))
+        (cl-destructuring-bind
+            ( gptel-org--presets gptel-system-prompt gptel-backend
+              gptel-model gptel-temperature gptel-max-tokens
+              gptel--num-messages-to-send gptel-tools)
+            (seq-mapn (lambda (a b) (or a b))
+                      (gptel-org--entry-properties)
+                      (list gptel-org--presets gptel-system-prompt gptel-backend
+                            gptel-model gptel-temperature gptel-max-tokens
+                            gptel--num-messages-to-send gptel-tools))
+          (apply send-fun args)))
     (apply send-fun args)))
 
 (advice-add 'gptel-send :around #'gptel-org--send-with-props)
@@ -642,9 +656,11 @@ send in queries.  (See `gptel--num-messages-to-send' for the last one.)"
 
     ;; Model and backend
     (if (gptel--preset-mismatch-value preset-spec :model gptel-model)
-        (org-entry-put pt "GPTEL_MODEL" (gptel--model-name gptel-model)))
+        (org-entry-put pt "GPTEL_MODEL" (gptel--model-name gptel-model))
+      (org-entry-delete pt "GPTEL_MODEL"))
     (if (gptel--preset-mismatch-value preset-spec :backend gptel-backend)
-        (org-entry-put pt "GPTEL_BACKEND" (gptel-backend-name gptel-backend)))
+        (org-entry-put pt "GPTEL_BACKEND" (gptel-backend-name gptel-backend))
+      (org-entry-delete pt "GPTEL_BACKEND"))
     ;; System message
     (let ((parsed (car-safe (gptel--parse-directive gptel-system-prompt))))
       (if (gptel--preset-mismatch-value preset-spec :system parsed)
@@ -673,6 +689,70 @@ send in queries.  (See `gptel--num-messages-to-send' for the last one.)"
       (org-entry-delete pt "GPTEL_NUM_MESSAGES_TO_SEND")))
   (when msg
     (message "Added gptel configuration to current headline.")))
+
+(defun gptel-org--props-pos ()
+  "Return position of the Org heading or file drawer holding `GPTEL_*' properties."
+  (let ((keys '("GPTEL_PRESET" "GPTEL_MODEL" "GPTEL_BACKEND" "GPTEL_SYSTEM"
+                "GPTEL_TOOLS" "GPTEL_TEMPERATURE" "GPTEL_MAX_TOKENS"
+                "GPTEL_NUM_MESSAGES_TO_SEND")))
+    (cond
+     ((seq-some (lambda (key) (org-entry-get (point) key)) keys)
+      (if (org-before-first-heading-p)
+          (point-min)
+        (save-excursion
+          (org-back-to-heading t)
+          (point))))
+     ((seq-some (lambda (key)
+                  (and (org-entry-get (point) key t)
+                       org-entry-property-inherited-from))
+                keys)
+      (marker-position org-entry-property-inherited-from)))))
+
+(defun gptel-org--props-stale-p (pos)
+  "Non-nil when `GPTEL_*' properties at POS differ from live buffer-local state."
+  (let* ((preset (bound-and-true-p gptel--preset))
+         (preset-spec (and preset (gptel-get-preset preset)))
+         (want (lambda (key val fmt)
+                 (if (and val (gptel--preset-mismatch-value preset-spec key val))
+                     (funcall fmt val)
+                   ""))))
+    (not (equal
+          (mapcar (lambda (key) (or (org-entry-get pos key) ""))
+                  '("GPTEL_PRESET" "GPTEL_MODEL" "GPTEL_BACKEND" "GPTEL_SYSTEM"
+                    "GPTEL_TOOLS" "GPTEL_TEMPERATURE" "GPTEL_MAX_TOKENS"
+                    "GPTEL_NUM_MESSAGES_TO_SEND"))
+          (list (if preset-spec (gptel--to-string preset) "")
+                (funcall want :model gptel-model #'gptel--model-name)
+                (funcall want :backend gptel-backend #'gptel-backend-name)
+                (funcall want :system (car-safe (gptel--parse-directive gptel-system-prompt))
+                         (lambda (s) (string-replace "\n" "\\n" s)))
+                (funcall want :tools (mapcar #'gptel-tool-name gptel-tools)
+                         (lambda (names) (string-join names " ")))
+                (funcall want :temperature
+                         (and (not (equal (default-value 'gptel-temperature) gptel-temperature))
+                              gptel-temperature)
+                         #'number-to-string)
+                (funcall want :max-tokens gptel-max-tokens #'number-to-string)
+                (funcall want :num-messages-to-send
+                         (and (natnump gptel--num-messages-to-send)
+                              gptel--num-messages-to-send)
+                         #'number-to-string))))))
+
+(defun gptel-org--sync-properties ()
+  "Refresh the governing `GPTEL_*' properties from live state when stale.
+
+No-op for chats without existing `GPTEL_*' properties and when drawer
+values already match.  Never signals an error so sending is not blocked."
+  (condition-case err
+      (save-excursion
+        (when-let* ((pos (gptel-org--props-pos))
+                    ((gptel-org--props-stale-p pos)))
+          (save-restriction
+            (widen)
+            (gptel-org-set-properties pos nil))))
+    (error
+     (message "gptel: unable to sync GPTEL_* properties: %s"
+              (error-message-string err)))))
 
 (defun gptel-org--save-state ()
   "Write the gptel state to the Org buffer as Org properties."
