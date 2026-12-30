@@ -65,6 +65,45 @@ back to the LLM)."
         (plist-put info :tokens-full    ;Tokens for full request
                    (gptel--sum-plists (plist-get info :tokens-full) tokens))))))
 
+(defun gptel--openai-collect-tool-call (info call)
+  "Accumulate a streamed tool CALL and its argument fragments in INFO."
+  (when-let* ((func (plist-get call :function))
+              ((consp func)))
+    (let* ((calls (plist-get info :tool-use))
+           (index (plist-get call :index))
+           (id (plist-get call :id))
+           (args (plist-get func :arguments))
+           ;; LiteLLM can send the string "null" instead of a null name.
+           (named (not (member (plist-get func :name) '(nil :null "null"))))
+           ;; Without indices, a name starts a new call as before.
+           (previous (if (and (integerp index)
+                              (integerp (plist-get (car calls) :index)))
+                         (cl-loop for prev in calls
+                                  when (equal index (plist-get prev :index))
+                                  return prev)
+                       (unless named (car calls)))))
+      (cond
+       ;; A distinct ID can start a new call even if the index is reused.
+       ((and named (or (not previous)
+                       (and (stringp id) (not (equal id (plist-get previous :id))))))
+        (plist-put func :arguments (and (stringp args) (list args)))
+        (plist-put info :tool-use (cons call calls)))
+       ((and previous (stringp args))
+        (push args (plist-get (plist-get previous :function) :arguments)))))))
+
+(defun gptel--openai-finish-tool-calls (calls)
+  "Join the argument fragments in CALLS and return them in model order."
+  (let ((indexed t))
+    (dolist (call calls)
+      (unless (integerp (plist-get call :index)) (setq indexed nil))
+      (let ((func (plist-get call :function)))
+        (plist-put func :arguments
+                   (apply #'concat (nreverse (plist-get func :arguments))))))
+    (setq calls (nreverse calls))
+    (if indexed
+        (sort calls (lambda (a b) (< (plist-get a :index) (plist-get b :index))))
+      calls)))
+
 ;; How the following function works:
 ;;
 ;; The OpenAI API returns a stream of data chunks.  Each data chunk has a
@@ -77,11 +116,9 @@ back to the LLM)."
 ;; If we find part of a tool call, we begin collecting the pieces in
 ;; INFO -> :tool-use.
 ;;
-;; Tool call arguments are themselves JSON encoded strings can be spread across
-;; chunks.  We collect them in INFO -> :partial_json.  The end of a tool call
-;; chunk is marked by the beginning of another, or by the end of the stream.  In
-;; either case we flaten the :partial_json we have thus far, add it to the tool
-;; call spec in :tool-use and reset it.
+;; One chunk can contain several tool calls, and their arguments can
+;; be interleaved across chunks.  Collect JSON fragments on each call
+;; by index and join them once at the end of the stream.
 ;;
 ;; If we find reasoning text, collect it in INFO -> :reasoning, to be consumed
 ;; by the stream filter (and eventually the callback).  We also collect it in
@@ -107,10 +144,9 @@ information if the stream contains it."
                 ;; - collect tool calls (formatted differently) into (INFO -> :tool-use)
                 ;; - Clear any reasoning content chunks we've captured
                 (progn
-                  (when-let* ((tool-use (plist-get info :tool-use))
-                              (args (apply #'concat (nreverse (plist-get info :partial_json))))
-                              (func (plist-get (car tool-use) :function)))
-                    (plist-put func :arguments args) ;Update arguments for last recorded tool
+                  (when-let* ((calls (plist-get info :tool-use))
+                              ((plist-get (car calls) :function))
+                              (tool-use (gptel--openai-finish-tool-calls calls)))
                     (gptel--inject-prompt
                      (plist-get info :backend) (plist-get info :data)
                      `( :role "assistant" :content :null :tool_calls ,(vconcat tool-use) ; :refusal :null
@@ -142,24 +178,10 @@ information if the stream contains it."
                           ((not (or (eq content :null) (string-empty-p content)))))
                     (push content content-strs)
                   ;; No text content, so look for tool calls
-                  (when-let* ((tool-call (map-nested-elt delta '(:tool_calls 0)))
-                              (func (plist-get tool-call :function)))
-                    (if (and-let* ((func-name (plist-get func :name)) ((not (eq func-name :null))))
-                          ;; TEMP: This check is for litellm compatibility, should be removed
-                          (not (equal func-name "null"))) ; new tool block begins
-                        (progn
-                          (when-let* ((partial (plist-get info :partial_json)))
-                            (let* ((prev-tool-call (car (plist-get info :tool-use)))
-                                   (prev-func (plist-get prev-tool-call :function)))
-                              (plist-put prev-func :arguments ;update args for old tool block
-                                         (apply #'concat (nreverse (plist-get info :partial_json)))))
-                            (plist-put info :partial_json nil)) ;clear out finished chain of partial args
-                          ;; Start new chain of partial argument strings
-                          (plist-put info :partial_json (list (plist-get func :arguments)))
-                          ;; NOTE: Do NOT use `push' for this, it prepends and we lose the reference
-                          (plist-put info :tool-use (cons tool-call (plist-get info :tool-use))))
-                      ;; old tool block continues, so continue collecting arguments in :partial_json
-                      (push (plist-get func :arguments) (plist-get info :partial_json)))))
+                  (when-let* ((calls (plist-get delta :tool_calls))
+                              ((vectorp calls)))
+                    (cl-loop for call across calls
+                             do (gptel--openai-collect-tool-call info call))))
                 ;; Check for reasoning blocks, currently only used by Openrouter
                 (unless (eq (plist-get info :reasoning-block) 'done)
                   (if-let* ((reasoning-plist ;reasoning-plist is (:reasoning.* "chunk" ...) or nil
