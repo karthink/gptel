@@ -1529,7 +1529,7 @@ a tool, use `gptel-make-tool', which see."
 (cl-defstruct (gptel-tool (:constructor nil)
                           (:constructor gptel--make-tool-internal
                                         (&key function name description args
-                                              async category confirm include
+                                              async category confirm include input-schema
                                               &allow-other-keys))
                           (:copier gptel--copy-tool))
   "Struct to specify tools for LLMs to run.
@@ -1549,7 +1549,8 @@ feed the LLM the results.  You can add tools via
   (include t :type (choice (const :tag "Include call and result" t)
                            (const :tag "Include call only, no result" call)
                            (const :tag "Exclude" nil))
-           :documentation "Include tool call in buffer?"))
+           :documentation "Include tool call in buffer?")
+  (input-schema nil :type list :documentation "Complete JSON input schema, when available"))
 
 (defun gptel--preprocess-tool-args (spec)
   "Convert symbol :type values in tool SPEC to strings destructively."
@@ -1578,7 +1579,9 @@ feed the LLM the results.  You can add tools via
 
 (defun gptel--make-tool (&rest spec)
   "Construct a gptel-tool according to SPEC."
-  (gptel--preprocess-tool-args (plist-get spec :args))
+  (setq spec (plist-put spec :args
+                        (gptel--preprocess-tool-args
+                         (copy-tree (plist-get spec :args) t))))
   (apply #'gptel--make-tool-internal spec))
 
 (defvar gptel--known-tools nil
@@ -1666,6 +1669,11 @@ ARGS.
 
 The following keys are optional
 
+INPUT-SCHEMA: A complete JSON Schema as a plist, with string type values.
+When non-nil, the default serializer (OpenAI-compatible APIs and Ollama)
+uses this instead of deriving a schema from ARGS.  ARGS is still needed
+for tool invocation.  Other backend serializers may not support this key.
+
 CATEGORY: A string indicating a category for the tool.  This is
 used only for grouping in gptel's UI.  Defaults to \"misc\".
 
@@ -1735,8 +1743,11 @@ implementation, used by OpenAI-compatible APIs and Ollama."
         (list
          :name (gptel-tool-name tool)
          :description (gptel-tool-description tool))
-        (if (gptel-tool-args tool)
-            (list
+        (cond
+         ((gptel-tool-input-schema tool)
+          (list :parameters (copy-tree (gptel-tool-input-schema tool) t)))
+         ((gptel-tool-args tool)
+          (list
              :parameters
              (list :type "object"
                    ;; gptel's tool args spec is close to the JSON schema, except
@@ -1748,7 +1759,7 @@ implementation, used by OpenAI-compatible APIs and Ollama."
                    :properties
                    (cl-loop
                     for arg in (gptel-tool-args tool)
-                    for argspec = (copy-sequence arg)
+                    for argspec = (copy-tree arg t)
                     for name = (plist-get arg :name) ;handled differently
                     for newname = (or (and (keywordp name) name)
                                       (make-symbol (concat ":" name)))
@@ -1766,8 +1777,8 @@ implementation, used by OpenAI-compatible APIs and Ollama."
                                (lambda (arg) (and (not (plist-get arg :optional))
                                              (plist-get arg :name)))
                                (gptel-tool-args tool))))
-                   :additionalProperties :json-false))
-          (list :parameters (list :type "object" :properties nil))))))
+                   :additionalProperties :json-false)))
+         (t (list :parameters (list :type "object" :properties nil)))))))
     (ensure-list tools))))
 
 (cl-defgeneric gptel--parse-tool-results (backend results)
